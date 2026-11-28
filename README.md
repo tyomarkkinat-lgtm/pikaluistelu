@@ -50,7 +50,8 @@ config.js             tulostaulun osoite ja avain
 supabase.sql          tietokannan taulu, säännöt ja näkymä
 sw.js                 offline-välimuisti (PWA)
 manifest.webmanifest  asennettavan sovelluksen tiedot
-assets/               juliste ja sovelluskuvakkeet
+assets/               juliste, stadiontausta (stadium.svg) ja sovelluskuvakkeet
+tools/stadium_svg.py  tuottaa stadiontaustan: python3 tools/stadium_svg.py assets/stadium.svg
 ```
 
 Peli ei tarvitse riippuvuuksia eikä build-vaihetta. Paikallisesti sen saa käyntiin näin:

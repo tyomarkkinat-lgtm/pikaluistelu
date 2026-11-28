@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#06141f">
+<meta name="theme-color" content="#020609">
 <title>Teräkiri</title>
 <meta name="description" content="Teräkiri: pikaluistelupeli. Luistele 500 tai 1 500 metriä yöllisellä ulkoradalla ja haasta oma ennätyksesi.">
 <meta property="og:title" content="Teräkiri">
@@ -14,8 +14,9 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="stadium" aria-hidden="true"></div>
 <main>
-<header class="top">
+<header class="top glass">
   <b class="brand">TERÄKIRI</b>
   <span>Pikaluistelupeli</span>
   <button id="tod" class="chip" aria-label="Vaihda valaistus">Päivä</button>
@@ -29,7 +30,7 @@
   <button id="short" aria-pressed="true">500 m sprintti</button>
   <button id="long" aria-pressed="false">1 500 m rytmikisa</button>
 </nav>
-<p id="instructions"></p>
+<p id="instructions" class="glass"></p>
 <div id="pregame"></div>
 
 <section class="race" aria-label="Jäärata">
@@ -49,7 +50,7 @@
 </section>
 <div class="actions"><button class="primary" id="start">Lähde viivalle</button><button id="stop" hidden>Keskeytä</button></div>
 
-<section id="result" hidden>
+<section id="result" class="glass" hidden>
   <h2 id="finish"></h2>
   <ul id="summary" class="summary"></ul>
   <form id="submit" class="submit" hidden>
@@ -65,13 +66,13 @@
   <small id="shareinfo" role="status"></small>
 </section>
 
-<section class="board" aria-labelledby="boardtitle">
+<section class="board glass" aria-labelledby="boardtitle">
   <h2 id="boardtitle">Kärkilista</h2>
   <p id="boardnote" class="note"></p>
   <ol id="boardlist"></ol>
 </section>
 
-<div class="card" id="factcard"><h2>Jäätieto</h2><p id="fact"></p><a id="source"></a> · <button id="next">Seuraava fakta</button></div>
+<div class="card glass" id="factcard"><h2>Jäätieto</h2><p id="fact"></p><a id="source"></a> · <button id="next">Seuraava fakta</button></div>
 </main>
 <script src="config.js"></script>
 <script src="leaderboard.js"></script>

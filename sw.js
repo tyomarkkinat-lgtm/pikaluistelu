@@ -1,7 +1,7 @@
 // Välimuisti, jotta peli toimii myös ilman verkkoa. Nosta VERSION aina julkaisun yhteydessä.
-const VERSION = 'terakiri-v2.1.0';
+const VERSION = 'terakiri-v2.2.0';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'leaderboard.js', 'game.js', 'manifest.webmanifest',
-  'assets/poster.webp', 'assets/icon-192.png', 'assets/icon-512.png'];
+  'assets/poster.webp', 'assets/stadium.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
