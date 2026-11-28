@@ -14,6 +14,7 @@ a{color:#15586a;font-weight:700}
 .top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--radius);padding:6px 10px;box-shadow:0 1px 0 #dfe5ee}
 .brand{font:italic 900 24px/1 Barlow,'Arial Black',Arial,sans-serif;letter-spacing:-.5px;color:#d9461f;padding:8px 2px}
 .top span{flex:1;font-weight:600;color:#36515d}
+.chip{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px}
 .icon{min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border-radius:50%}
 
 /* Juliste ja matkavalinta */
@@ -40,7 +41,7 @@ section{border-radius:var(--radius);margin:12px 0;padding:12px}
 .stats b{font-size:22px;line-height:1.1}
 .stats div:last-child{text-align:right}
 canvas{display:block;width:100%;border-radius:10px}
-#athlete{aspect-ratio:2.5;margin:8px 0 6px;background:#03080d}
+#athlete{aspect-ratio:2.25;margin:8px 0 6px;background:#03080d}
 #rink{aspect-ratio:2.8;margin:6px 0 0}
 .bars{display:flex;gap:12px}
 .bar{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}

@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
-const W = 720, H = 288, HZ = 112;  // luistelijanäkymän koko ja horisontti
+const W = 720, H = 320, HZ = 112;  // luistelijanäkymän koko ja horisontti
 const format = t => t.toFixed(2).replace('.', ',') + ' s';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -201,6 +201,7 @@ function kick(side) {
   if (gap !== null && gap < .9) avgGap = avgGap ? avgGap * .7 + gap * .3 : gap;
   lastSide = side; lastKick = now; strokes++;
   trails.push({ side, t: now }); if (trails.length > 10) trails.shift();
+  kickSpray(side);
   Sound.tone(side === 'left' ? 240 : 285, .07, .035);
   buzz(8);
 }
@@ -294,31 +295,75 @@ function finish(t, dq) {
   renderBoard(result && Math.round(result.time * 1000));
 }
 
-/* ---------- Luistelijanäkymä: yöllinen ulkorata 3D-perspektiivissä ---------- */
+/* ---------- Luistelijanäkymä 2.0: Viitaniemen ulkorata 3D-perspektiivissä ---------- */
 const sc = $('athlete').getContext('2d');
-const F = 330, CAMH = 1.5, SKZ = 3.2, R_CURVE = 22;   // polttoväli, kameran korkeus (m), luistelijan etäisyys, kaarresäde
-const PAN_W = Math.round(2 * Math.PI * F);           // 360° taustapanoraama
-const ZS = Array.from({ length: 50 }, (_, i) => 2.4 * Math.pow(1.125, i));
+const F = 330, CAMH = 1.5, SKZ = 3.3, R_CURVE = 22, FOOT = 262;   // polttoväli, kameran korkeus (m), luistelijan etäisyys, kaarresäde, jalkojen rivi
+const PAN_W = Math.round(2 * Math.PI * F);
+const ZS = Array.from({ length: 50 }, (_, i) => 2.2 * Math.pow(1.125, i));
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(11);
+const ROW_GAP = 12, BLOCK_GAP = 4, MARK_GAP = 2.3;
+const LAMPS_X = Array.from({ length: 10 }, (_, i) => -10 + i * 2.6);
+const wireH = x => 9.2 - .7 * (1 - ((x - 2) / 13.5) ** 2);
+
 const PANO = {
-  trees: Array.from({ length: 230 }, (_, i) => ({ x: i * (PAN_W / 230) + rnd() * 7, h: 14 + rnd() * 34 + (rnd() < .1 ? 14 : 0), w: 6 + rnd() * 6, birch: rnd() < .28 })),
+  trees: Array.from({ length: 240 }, (_, i) => ({ x: i * (PAN_W / 240) + rnd() * 7, h: 18 + rnd() * 34 + (rnd() < .12 ? 16 : 0), w: 6 + rnd() * 6, pine: rnd() < .3 })),
   stars: Array.from({ length: 60 }, () => ({ x: rnd() * PAN_W, y: rnd() * (HZ - 50), a: .2 + rnd() * .5 })),
-  blocks: [{ x: 1180, w: 70, h: 58 }, { x: 1268, w: 46, h: 44 }, { x: 1720, w: 80, h: 50 }],
+  clouds: Array.from({ length: 9 }, () => ({ x: rnd() * PAN_W, y: 14 + rnd() * 40, w: 60 + rnd() * 120 })),
+  blocks: [{ x: 1180, w: 70, h: 54 }, { x: 1262, w: 48, h: 42 }, { x: 1720, w: 84, h: 48 }],
   windows: Array.from({ length: 90 }, () => rnd())
 };
-const POLE_GAP = 46, CONE_GAP = 4, MARK_GAP = 2.3;
+const SUN_X = 330;       // auringon paikka panoraamassa: matala talviaurinko lähes edessä
+const THEMES = {
+  day: {
+    sky: ['#2e6cc4', '#6fa6df', '#bcd9ef'], tree: '#1b3022', treeLit: '#2f4a32', pine: '#6b4a32',
+    ice: ['#a9bccb', '#d3e1ea', '#eef5f9'], snow: '#f3f7fa', snowShade: '#c9d8e4', ground: '#e8eff4',
+    wire: 'rgba(40,46,54,.75)', pole: '#c4c7c9', lampShade: '#4a5058', lampLit: '#e9eef2',
+    building: '#cbb89c', buildingWin: '#5d6b77', line: 'rgba(30,72,170,.85)', red: 'rgba(222,80,40,.85)',
+    shadow: 'rgba(40,70,110,.32)', refl: .2
+  },
+  night: {
+    sky: ['#010307', '#07111b', '#122230'], tree: '#050c0b', treeLit: '#0a1612', pine: '#1a1410',
+    ice: ['#6f7f8b', '#b8c6cf', '#eef3f6'], snow: '#d9e2e8', snowShade: '#9fb0bc', ground: '#0d1a23',
+    wire: 'rgba(20,26,32,.9)', pole: '#39424a', lampShade: '#20262c', lampLit: '#fffdf2',
+    building: '#0a1017', buildingWin: 'rgba(255,214,150,.75)', line: 'rgba(36,70,150,.95)', red: 'rgba(214,70,36,.9)',
+    shadow: 'rgba(15,30,45,.2)', refl: .28
+  }
+};
+const autoTheme = () => { const h = new Date().getHours(); return h >= 9 && h < 15 ? 'day' : 'night'; };
+let themeName = store.get('terakiri-theme') || autoTheme();
+let T = THEMES[themeName];
+function paintTheme() {
+  T = THEMES[themeName];
+  $('tod').textContent = themeName === 'day' ? 'Päivä' : 'Ilta';
+  $('tod').setAttribute('aria-label', 'Valaistus: ' + (themeName === 'day' ? 'päivä' : 'ilta') + '. Vaihda.');
+}
+$('tod').onclick = () => { themeName = themeName === 'day' ? 'night' : 'day'; store.set('terakiri-theme', themeName); paintTheme(); render(performance.now()); };
+
 const TRAINEES = [
-  { x: 4.3, base: 24, v: 9.4, ph: 0, suit: '#14161c' },
-  { x: 3.6, base: 58, v: 10.6, ph: 1.4, suit: '#151b26' },
-  { x: 4.8, base: 104, v: 8.7, ph: .5, suit: '#d9df4e' },     // heijastinliivi
-  { x: 3.9, base: 165, v: 10.1, ph: 2.2, suit: '#1a2030' },
-  { x: 4.4, base: 250, v: 9.8, ph: 1.1, suit: '#121418' }
+  { x: 4.3, base: 24, v: 9.4, ph: 0, suit: '#14161c', top: '#d8411d', helm: '#1f6fe5' },
+  { x: 3.6, base: 58, v: 10.6, ph: 1.4, suit: '#14161c', top: '#14161c', helm: '#3fc1d8' },
+  { x: 4.8, base: 104, v: 8.7, ph: .5, suit: '#1b2230', top: '#d9df4e', helm: '#e7ecef' },
+  { x: 3.9, base: 165, v: 10.1, ph: 2.2, suit: '#14161c', top: '#c43a1c', helm: '#1f6fe5' },
+  { x: 4.4, base: 250, v: 9.8, ph: 1.1, suit: '#121418', top: '#2a5bd0', helm: '#14161c' }
 ];
 let yaw = 0, lastFrame = 0;
 const OFF = new Float32Array(781);
 const flakes = Array.from({ length: 46 }, () => ({ x: rnd() * W, y: HZ + rnd() * (H - HZ) - 60, d: .4 + rnd() * .8 }));
+const spray = [];
 
-// Radan kaarevuus edessä: luistelija näkee kaarteen ennen kuin on siinä.
+// Esipiirretyt hehkut
+function sprite(size, stops) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'), g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, size, size);
+  return c;
+}
+const GLOW = sprite(128, [[0, 'rgba(255,253,244,.95)'], [.1, 'rgba(255,248,228,.45)'], [1, 'rgba(255,240,210,0)']]);
+const REFL = sprite(64, [[0, 'rgba(255,250,235,.5)'], [1, 'rgba(255,250,235,0)']]);
+const offscreen = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const skCan = offscreen(), skx = skCan.getContext('2d'), fxCan = offscreen(), fxx = fxCan.getContext('2d');
+
+// Radan kaarevuus edessä: kaarre näkyy ennen kuin luistelija on siinä.
 function buildBend() {
   let th = 0, off = 0; const s0 = meters - SKZ;
   for (let k = 0; k <= 780; k++) { OFF[k] = off; if (inCurve(fracAt(s0 + k))) th = Math.min(th + 1 / R_CURVE, 1.3); off += Math.sin(th); }
@@ -331,261 +376,366 @@ function worldPath(x, h = 0, back = false) {
 }
 function band(x1, h1, x2, h2, fill) { sc.beginPath(); worldPath(x1, h1); worldPath(x2, h2, true); sc.closePath(); sc.fillStyle = fill; sc.fill(); }
 function wline(x, color, width, dash) { sc.beginPath(); worldPath(x); sc.setLineDash(dash || []); sc.strokeStyle = color; sc.lineWidth = width; sc.stroke(); sc.setLineDash([]); }
-const zOf = s => s - meters + SKZ;     // ratapaikka → etäisyys kamerasta
-
-function panorama(draw) {             // taustaelementti toistuu 360° panoraamassa
+const zOf = s => s - meters + SKZ;
+function panorama(draw) {
   const off = ((-yaw * F) % PAN_W + PAN_W) % PAN_W;
-  return x => { const sx = ((x + off) % PAN_W + PAN_W) % PAN_W; if (sx < W + 80) draw(sx); if (sx - PAN_W > -80) draw(sx - PAN_W); };
+  return x => { const sx = ((x + off) % PAN_W + PAN_W) % PAN_W; if (sx < W + 140) draw(sx); if (sx - PAN_W > -140) draw(sx - PAN_W); };
+}
+function sunAngle() {                 // auringon suunta kameraan nähden, radiaaneina (0 = suoraan edessä)
+  let a = (SUN_X - yaw * F - 360) / F; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a;
 }
 
 function drawBackdrop() {
   const sky = sc.createLinearGradient(0, 0, 0, HZ);
-  sky.addColorStop(0, '#010307'); sky.addColorStop(.7, '#07111b'); sky.addColorStop(1, '#122230');
+  sky.addColorStop(0, T.sky[0]); sky.addColorStop(.6, T.sky[1]); sky.addColorStop(1, T.sky[2]);
   sc.fillStyle = sky; sc.fillRect(0, 0, W, HZ + 1);
-  for (const s of PANO.stars) panorama(x => { sc.fillStyle = `rgba(220,232,255,${s.a})`; sc.fillRect(x, s.y, 1.4, 1.4); })(s.x);
-  // Kaupungin kajo ja kerrostalot
-  panorama(x => {
-    const g = sc.createRadialGradient(x, HZ, 0, x, HZ, 260);
-    g.addColorStop(0, 'rgba(255,150,80,.22)'); g.addColorStop(1, 'rgba(255,150,80,0)');
-    sc.fillStyle = g; sc.fillRect(x - 260, HZ - 120, 520, 120);
-  })(1350);
+  if (themeName === 'night') {
+    for (const s of PANO.stars) panorama(x => { sc.fillStyle = `rgba(220,232,255,${s.a})`; sc.fillRect(x, s.y, 1.4, 1.4); })(s.x);
+    panorama(x => {
+      const g = sc.createRadialGradient(x, HZ, 0, x, HZ, 260);
+      g.addColorStop(0, 'rgba(255,150,80,.22)'); g.addColorStop(1, 'rgba(255,150,80,0)');
+      sc.fillStyle = g; sc.fillRect(x - 260, HZ - 120, 520, 120);
+    })(1350);
+  } else {
+    for (const c of PANO.clouds) panorama(x => {
+      sc.fillStyle = 'rgba(255,255,255,.35)';
+      sc.beginPath(); sc.ellipse(x, c.y, c.w / 2, 7, 0, 0, 7); sc.ellipse(x + c.w * .2, c.y - 5, c.w / 3, 7, 0, 0, 7); sc.fill();
+    })(c.x);
+    panorama(x => {                    // matala aurinko
+      const g = sc.createRadialGradient(x, HZ - 26, 0, x, HZ - 26, 170);
+      g.addColorStop(0, 'rgba(255,255,250,1)'); g.addColorStop(.06, 'rgba(255,252,235,.9)'); g.addColorStop(.25, 'rgba(255,240,200,.35)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+      sc.fillStyle = g; sc.fillRect(x - 170, HZ - 196, 340, 196);
+    })(SUN_X);
+  }
   PANO.blocks.forEach((b, bi) => panorama(x => {
-    sc.fillStyle = '#0a1017'; sc.fillRect(x, HZ - 8 - b.h, b.w, b.h);
+    sc.fillStyle = T.building; sc.fillRect(x, HZ - 8 - b.h, b.w, b.h);
+    sc.fillStyle = themeName === 'day' ? 'rgba(0,0,0,.12)' : 'rgba(0,0,0,0)'; sc.fillRect(x + b.w * .7, HZ - 8 - b.h, b.w * .3, b.h);
     for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
-      if (PANO.windows[(bi * 30 + r * 5 + c) % 90] < .55) continue;
-      sc.fillStyle = 'rgba(255,214,150,.75)'; sc.fillRect(x + 6 + c * (b.w - 12) / 5, HZ - b.h + r * (b.h - 14) / 6, 4, 4);
+      if (themeName === 'night' && PANO.windows[(bi * 30 + r * 5 + c) % 90] < .55) continue;
+      sc.fillStyle = T.buildingWin; sc.fillRect(x + 6 + c * (b.w - 12) / 5, HZ - b.h + r * (b.h - 14) / 6, 4, 4);
     }
   })(b.x));
-  panorama(x => {                      // näkötorni mäen päällä
-    sc.fillStyle = '#0a1017'; sc.fillRect(x - 3, HZ - 92, 6, 84); sc.fillRect(x - 9, HZ - 100, 18, 10);
+  panorama(x => {
+    sc.fillStyle = themeName === 'day' ? '#4b5258' : '#0a1017'; sc.fillRect(x - 3, HZ - 92, 6, 84); sc.fillRect(x - 9, HZ - 100, 18, 10);
     sc.fillStyle = '#ff3b2f'; sc.beginPath(); sc.arc(x, HZ - 104, 2, 0, 7); sc.fill();
   })(1530);
-  // Puuraja
   for (const t of PANO.trees) panorama(x => {
-    if (t.birch) { sc.fillStyle = 'rgba(150,160,168,.55)'; sc.fillRect(x, HZ - 8 - t.h, 1.6, t.h); return; }
-    sc.fillStyle = '#050c0b';
+    if (t.pine) {                      // mänty: runko ja latvus ylhäällä
+      sc.fillStyle = T.pine; sc.fillRect(x - .8, HZ - 6 - t.h, 1.8, t.h);
+      sc.fillStyle = T.tree; sc.beginPath(); sc.ellipse(x - t.w * .4, HZ - 6 - t.h, t.w * .8, t.w * .45, -.2, 0, 7); sc.ellipse(x + t.w * .5, HZ - 4 - t.h, t.w * .7, t.w * .4, .3, 0, 7); sc.ellipse(x, HZ - 9 - t.h, t.w * .6, t.w * .35, 0, 0, 7); sc.fill();
+      return;
+    }
+    sc.fillStyle = T.tree;
     sc.beginPath(); sc.moveTo(x - t.w, HZ - 5); sc.lineTo(x, HZ - 6 - t.h); sc.lineTo(x + t.w, HZ - 5); sc.fill();
+    sc.fillStyle = T.treeLit; sc.beginPath(); sc.moveTo(x, HZ - 6 - t.h); sc.lineTo(x - t.w * .5, HZ - 6 - t.h * .4); sc.lineTo(x, HZ - 6 - t.h * .5); sc.fill();
   })(t.x);
-  // Katsomo ja huoltorakennus
-  panorama(x => {
-    sc.fillStyle = '#1c1714'; sc.fillRect(x, HZ - 30, 200, 26);
-    sc.fillStyle = '#d4c0a6'; sc.beginPath(); sc.moveTo(x - 6, HZ - 30); sc.lineTo(x + 206, HZ - 30); sc.lineTo(x + 186, HZ - 46); sc.lineTo(x + 8, HZ - 48); sc.fill();
-    sc.fillStyle = 'rgba(255,220,170,.8)'; for (let i = 0; i < 6; i++) sc.fillRect(x + 20 + i * 30, HZ - 22, 10, 6);
-    sc.fillStyle = '#c8552e'; sc.fillRect(x + 150, HZ - 20, 9, 9);
-  })(60);
+  sc.fillStyle = T.snow; sc.fillRect(0, HZ - 6, W, 7);
 }
 
 function drawGround() {
   const ice = sc.createLinearGradient(0, HZ, 0, H);
-  ice.addColorStop(0, '#6f7f8b'); ice.addColorStop(.25, '#b8c6cf'); ice.addColorStop(1, '#eef3f6');
+  ice.addColorStop(0, T.ice[0]); ice.addColorStop(.25, T.ice[1]); ice.addColorStop(1, T.ice[2]);
   sc.fillStyle = ice; sc.fillRect(0, HZ, W, H - HZ);
-  band(9.4, 0, 400, 0, '#0d1a23');                         // ulkopuolinen maa
-  band(-5, 0, -400, 0, '#c6d2da');           // sisäkenttä, lumi
-  band(-5, 0, -5.6, .3, '#dfe7ec');                       // lumivalli
-  band(9, 0, 9, 1, '#1d2b36');                              // laidat
-  band(9, 1, 9.35, 1, '#2c3d4a');
-  // Oranssit mainoslaidat, kiinteät radan suhteen
-  const s0 = meters - SKZ;
-  for (let s = Math.ceil(s0 / 7) * 7; s < s0 + 140; s += 7) {
-    const z = zOf(s); if (z < 2.4) continue;
-    const a = proj(9, z, .15), b = proj(9, z + 3.2, .15), c = proj(9, z + 3.2, .85), d = proj(9, z, .85);
-    sc.fillStyle = (s / 7) % 3 === 0 ? '#e0e6ea' : '#d3562c';
-    sc.beginPath(); sc.moveTo(...a); sc.lineTo(...b); sc.lineTo(...c); sc.lineTo(...d); sc.fill();
+  if (themeName === 'day') {           // auringon kimallus märässä jäässä
+    const a = sunAngle();
+    if (Math.abs(a) < 1.1) {
+      const x = 360 + Math.tan(a) * F, g = sc.createLinearGradient(0, HZ, 0, H);
+      g.addColorStop(0, 'rgba(255,255,250,.95)'); g.addColorStop(.5, 'rgba(255,255,245,.35)'); g.addColorStop(1, 'rgba(255,255,245,0)');
+      sc.fillStyle = g; sc.beginPath(); sc.moveTo(x - 6, HZ); sc.lineTo(x + 6, HZ); sc.lineTo(x + 70, H); sc.lineTo(x - 70, H); sc.fill();
+    }
   }
-  // Luistinjäljet jäässä
+  band(10.6, 0, 400, 0, T.ground);                 // ulkopuoli
+  band(9.4, 0, 10.6, .9, T.snow);                   // ulkoreunan lumivalli
+  band(9.4, 0, 9.6, .5, T.snowShade);
+  band(-5, 0, -400, 0, T.snow);                     // sisäkenttä
+  band(-5, 0, -5.8, .45, T.snowShade);
+  const s0 = meters - SKZ;
   for (let s = Math.ceil(s0 / MARK_GAP) * MARK_GAP; s < s0 + 70; s += MARK_GAP) {
-    const z = zOf(s); if (z < 2.6) continue;
+    const z = zOf(s); if (z < 2.4) continue;
     const lx = ((Math.sin(s * 12.9898) * 43758.5453) % 1) * 7 - 1.5;
     const [x1, y1] = proj(lx, z), [x2, y2] = proj(lx + .25, z + 1.1);
-    sc.strokeStyle = `rgba(105,125,140,${clamp(.55 - z / 90, .05, .45)})`; sc.lineWidth = clamp(9 / z, .6, 2.5);
+    sc.strokeStyle = `rgba(105,125,140,${clamp(.5 - z / 90, .05, .4)})`; sc.lineWidth = clamp(9 / z, .6, 2.5);
     sc.beginPath(); sc.moveTo(x1, y1); sc.lineTo(x2, y2); sc.stroke();
   }
-  // Ratamerkinnät
-  wline(-2, 'rgba(36,70,150,.95)', 3);
-  wline(2, 'rgba(36,70,150,.85)', 3, [10, 9]);
-  wline(6.2, 'rgba(36,70,150,.75)', 3);
+  wline(-2, T.line, 3);
+  wline(1.85, T.red, 3);
+  wline(2.15, T.line, 3);
+  wline(6.2, T.line, 3);
 }
 
-function lampPoles() {
-  const s0 = meters - SKZ, list = [];
-  for (let s = Math.ceil(s0 / POLE_GAP) * POLE_GAP; s < s0 + 420; s += POLE_GAP) {
-    const z = zOf(s); if (z < 1.2) continue;
-    list.push({ z, x: Math.round(s / POLE_GAP) % 2 ? 12.5 : -10 });
-  }
-  return list.sort((a, b) => b.z - a.z);
+function lampRows() {
+  const s0 = meters - SKZ, rows = [];
+  for (let s = Math.ceil(s0 / ROW_GAP) * ROW_GAP; s < s0 + 230; s += ROW_GAP) { const z = zOf(s); if (z > 1.2) rows.push(z); }
+  return rows.sort((a, b) => b - a);
 }
-function drawPoles(poles) {
-  // Heijastukset märässä jäässä
-  for (const p of poles) {
-    const [bx, by] = proj(p.x, p.z), [, my] = proj(p.x, p.z, -15), w = clamp(F * 1.6 / p.z, 3, 60);
-    const g = sc.createLinearGradient(0, by, 0, Math.min(H, my));
-    g.addColorStop(0, 'rgba(255,250,235,.55)'); g.addColorStop(1, 'rgba(255,250,235,0)');
-    sc.fillStyle = g; sc.beginPath(); sc.ellipse(bx, (by + Math.min(H, my)) / 2, w / 2, Math.max(2, (Math.min(H, my) - by) / 2), 0, 0, 7); sc.fill();
+function drawReflections(rows) {
+  if (themeName !== 'night') return;
+  for (const z of rows) {
+    if (z > 90) continue;
+    for (const x of LAMPS_X) {
+      const [bx, by] = proj(x, z), my = Math.min(H + 40, proj(x, z, -wireH(x))[1]), w = clamp(F * .9 / z, 2, 50);
+      sc.drawImage(REFL, bx - w / 2, by, w, Math.max(4, my - by));
+    }
   }
-  for (const p of poles) {
-    const [bx, by] = proj(p.x, p.z), [tx, ty] = proj(p.x, p.z, 15);
-    // Valokeila
-    const [lx1, ly1] = proj(p.x - 6, p.z), [lx2] = proj(p.x + 6, p.z);
-    const cone = sc.createLinearGradient(0, ty, 0, ly1);
-    cone.addColorStop(0, 'rgba(255,246,222,.13)'); cone.addColorStop(1, 'rgba(255,246,222,0)');
-    sc.fillStyle = cone; sc.beginPath(); sc.moveTo(tx - 2, ty); sc.lineTo(tx + 2, ty); sc.lineTo(lx2, ly1); sc.lineTo(lx1, ly1); sc.fill();
-    sc.strokeStyle = '#26303a'; sc.lineWidth = clamp(F * .28 / p.z, .8, 9);
-    sc.beginPath(); sc.moveTo(bx, by); sc.lineTo(tx, ty); sc.stroke();
-    const r = clamp(F * 9 / p.z, 10, 150), glow = sc.createRadialGradient(tx, ty, 0, tx, ty, r);
-    glow.addColorStop(0, 'rgba(255,253,244,.95)'); glow.addColorStop(.08, 'rgba(255,248,228,.5)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
-    sc.fillStyle = glow; sc.fillRect(tx - r, ty - r, 2 * r, 2 * r);
-    sc.fillStyle = '#fffef8'; sc.beginPath(); sc.arc(tx, ty, clamp(F * .45 / p.z, 1.5, 9), 0, 7); sc.fill();
+}
+function drawRig(rows) {
+  for (const z of rows) {
+    // Betonipylväät rivin päissä
+    for (const px of [-12, 16]) {
+      const [bx, by] = proj(px, z), [tx, ty] = proj(px, z, 9.8);
+      sc.strokeStyle = T.pole; sc.lineWidth = clamp(F * .32 / z, .8, 12);
+      sc.beginPath(); sc.moveTo(bx, by); sc.lineTo(tx, ty); sc.stroke();
+    }
+    // Vaijeri
+    sc.beginPath();
+    for (let i = 0; i <= 12; i++) { const x = -12 + i * 28 / 12, [a, b] = proj(x, z, wireH(x) + (i === 0 || i === 12 ? .5 : 0)); i ? sc.lineTo(a, b) : sc.moveTo(a, b); }
+    sc.strokeStyle = T.wire; sc.lineWidth = clamp(F * .025 / z, .5, 2); sc.stroke();
+    // Valaisimet
+    const k = F / z;
+    for (const x of LAMPS_X) {
+      const [wx, wy] = proj(x, z, wireH(x)), [lx, ly] = proj(x, z, wireH(x) - .7);
+      if (ly < -20 || ly > H) continue;
+      sc.strokeStyle = T.wire; sc.lineWidth = clamp(k * .015, .4, 1.4); sc.beginPath(); sc.moveTo(wx, wy); sc.lineTo(lx, ly); sc.stroke();
+      const w = Math.max(1.2, .5 * k), h = Math.max(.8, .2 * k);
+      sc.fillStyle = T.lampShade; sc.beginPath(); sc.moveTo(lx - w * .25, ly - h); sc.lineTo(lx + w * .25, ly - h); sc.lineTo(lx + w * .5, ly); sc.lineTo(lx - w * .5, ly); sc.fill();
+      sc.fillStyle = T.lampLit; sc.beginPath(); sc.ellipse(lx, ly, w * .45, Math.max(.6, h * .35), 0, 0, 7); sc.fill();
+      if (themeName === 'night') { const g = clamp(k * 3.2, 8, 140); sc.drawImage(GLOW, lx - g / 2, ly - g / 2, g, g); }
+    }
   }
 }
 
-function drawCones() {
+function drawTrackFurniture() {
   const s0 = meters - SKZ;
-  for (let s = Math.ceil((s0 + 60) / CONE_GAP) * CONE_GAP; s > s0; s -= CONE_GAP) {
-    const z = zOf(s); if (z < 2.4 || !inCurve(fracAt(s))) continue;
-    const [x, y] = proj(-2, z), k = F / z, hw = .16 * k, hh = .42 * k;
-    sc.fillStyle = 'rgba(10,20,30,.18)'; sc.beginPath(); sc.ellipse(x + hw * .6, y, hw * 1.4, hw * .35, 0, 0, 7); sc.fill();
-    sc.fillStyle = '#ea5a26'; sc.beginPath(); sc.moveTo(x - hw, y); sc.lineTo(x - hw * .2, y - hh); sc.lineTo(x + hw * .2, y - hh); sc.lineTo(x + hw, y); sc.fill();
-    sc.fillStyle = '#f5f5f5'; sc.fillRect(x - hw * .55, y - hh * .62, hw * 1.1, hh * .16);
+  // Keltaiset ratapalikat kaarteiden sisäreunalla
+  for (let s = Math.ceil((s0 + 70) / BLOCK_GAP) * BLOCK_GAP; s > s0; s -= BLOCK_GAP) {
+    const z = zOf(s); if (z < 2.3 || !inCurve(fracAt(s))) continue;
+    const [x, y] = proj(-2, z), k = F / z, w = .32 * k, h = .14 * k;
+    sc.fillStyle = 'rgba(20,40,60,.2)'; sc.beginPath(); sc.ellipse(x + w * .3, y + 1, w * .8, h * .5, 0, 0, 7); sc.fill();
+    sc.fillStyle = '#e7d21c'; sc.fillRect(x - w / 2, y - h, w, h);
+    sc.fillStyle = '#a8961a'; sc.fillRect(x - w / 2, y - h * .35, w, h * .35);
+  }
+  // Punaiset liput kaarteiden alussa ja lopussa
+  for (let s = Math.ceil(s0 + 80); s > s0 + 1; s--) {
+    if (inCurve(fracAt(s)) === inCurve(fracAt(s - 1))) continue;
+    const z = zOf(s); if (z < 2.3) continue;
+    const [bx, by] = proj(-2.7, z), [tx, ty] = proj(-2.7, z, 1.25), k = F / z;
+    sc.strokeStyle = '#f2f4f5'; sc.lineWidth = clamp(k * .03, .6, 3); sc.beginPath(); sc.moveTo(bx, by); sc.lineTo(tx, ty); sc.stroke();
+    sc.fillStyle = '#e8401f'; sc.beginPath(); sc.moveTo(tx, ty); sc.lineTo(tx + .36 * k, ty + .13 * k); sc.lineTo(tx, ty + .3 * k); sc.fill();
   }
 }
 
-function drawTrainees(now) {
+function drawTrainees(now, shadowDir) {
   const t = phase === 'race' || phase === 'done' ? clock : 0;
-  const list = TRAINEES.map(p => ({ ...p, z: zOf(p.base + p.v * t) })).filter(p => p.z > 3.4 && p.z < 220).sort((a, b) => b.z - a.z);
+  const list = TRAINEES.map(p => ({ ...p, z: zOf(p.base + p.v * t) })).filter(p => p.z > 3.5 && p.z < 220).sort((a, b) => b.z - a.z);
   for (const p of list) {
     const [fx, fy] = proj(p.x, p.z), k = F / p.z, swing = Math.sin(now / 1000 * 2 * Math.PI * .85 + p.ph);
     const lw = Math.max(1, .15 * k), hip = [fx, fy - .72 * k];
-    sc.fillStyle = 'rgba(10,20,30,.22)'; sc.beginPath(); sc.ellipse(fx, fy, .5 * k, .08 * k, 0, 0, 7); sc.fill();
-    limb([hip, [fx + Math.sign(swing) * (.15 + .45 * Math.abs(swing)) * k, fy]], '#0f1116', lw);
-    limb([hip, [fx - Math.sign(swing) * .1 * k, fy]], '#0f1116', lw);
-    sc.fillStyle = p.suit; sc.beginPath(); sc.ellipse(fx, fy - .92 * k, .28 * k, .24 * k, 0, 0, 7); sc.fill();
-    sc.fillStyle = '#0c0d11'; sc.beginPath(); sc.arc(fx, fy - 1.16 * k, .12 * k, 0, 7); sc.fill();
+    if (shadowDir) {
+      const [ex, ey] = proj(p.x + shadowDir[0] * 1.2, p.z + shadowDir[1] * 1.2);
+      sc.strokeStyle = T.shadow; sc.lineWidth = .35 * k; sc.lineCap = 'round'; sc.beginPath(); sc.moveTo(fx, fy); sc.lineTo(ex, ey); sc.stroke();
+    } else { sc.fillStyle = T.shadow; sc.beginPath(); sc.ellipse(fx, fy, .5 * k, .08 * k, 0, 0, 7); sc.fill(); }
+    limb(sc, [hip, [fx + Math.sign(swing) * (.15 + .45 * Math.abs(swing)) * k, fy]], p.suit, lw);
+    limb(sc, [hip, [fx - Math.sign(swing) * .1 * k, fy]], p.suit, lw);
+    sc.fillStyle = p.suit; sc.beginPath(); sc.ellipse(fx, fy - .9 * k, .28 * k, .24 * k, 0, 0, 7); sc.fill();
+    sc.fillStyle = p.top; sc.beginPath(); sc.ellipse(fx, fy - .98 * k, .27 * k, .14 * k, 0, Math.PI, 0); sc.fill();
+    sc.fillStyle = p.helm; sc.beginPath(); sc.arc(fx, fy - 1.16 * k, .12 * k, 0, 7); sc.fill();
   }
 }
 
-function drawSnow(dt) {
-  const v = Math.max(speed, phase === 'race' ? 2 : .6);
-  sc.fillStyle = 'rgba(255,255,255,.8)';
+function drawAir(dt) {
+  const v = Math.max(speed, phase === 'race' ? 2 : .6), night = themeName === 'night';
   for (const f of flakes) {
     f.x += ((f.x - 360) * v * .04 * f.d + Math.sin(f.y * .05) * 6) * dt;
-    f.y += ((f.y - HZ + 30) * v * .04 * f.d + 16 * f.d) * dt;
+    f.y += ((f.y - HZ + 30) * v * .04 * f.d + (night ? 16 : 4) * f.d) * dt;
     if (f.x < -10 || f.x > W + 10 || f.y > H + 10) { f.x = 360 + (rnd() - .5) * 500; f.y = 20 + rnd() * (HZ + 20); }
+    if (!night && f.d < .9) continue;   // päivällä vain harvat jääkiteet kimaltavat
     const s = .6 + f.d * (f.y / H) * 2.4;
-    sc.globalAlpha = .35 + .5 * f.d; sc.fillRect(f.x, f.y, s, s);
+    sc.globalAlpha = night ? .35 + .5 * f.d : .5 + .5 * Math.sin(lastFrame / 90 + f.x);
+    sc.fillStyle = '#fff'; sc.fillRect(f.x, f.y, s, s);
+  }
+  sc.globalAlpha = 1;
+  // Jääsiru potkuista
+  for (let i = spray.length - 1; i >= 0; i--) {
+    const p = spray[i]; p.age += dt; if (p.age > p.life) { spray.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
+    sc.globalAlpha = .9 * (1 - p.age / p.life); sc.fillStyle = '#ffffff';
+    sc.beginPath(); sc.arc(p.x, p.y, p.r, 0, 7); sc.fill();
   }
   sc.globalAlpha = 1;
 }
-
-function drawScene(now) {
-  const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .1) : 0; lastFrame = now;
-  buildBend();
-  drawBackdrop();
-  drawGround();
-  const poles = lampPoles();
-  drawPoles(poles);
-  drawCones();
-  drawTrainees(now);
-  return { dt, poles };
+function kickSpray(side) {
+  const d = side === 'left' ? -1 : 1, fx = 360 + d * 120, fy = FOOT - 8;
+  for (let i = 0; i < 12; i++) spray.push({ x: fx + rnd() * 10 * d, y: fy, vx: d * (40 + rnd() * 120), vy: -60 - rnd() * 110, r: .8 + rnd() * 1.8, age: 0, life: .35 + rnd() * .3 });
 }
 
-function seg(a, b, color, width) {
-  sc.beginPath(); sc.moveTo(a[0], a[1]); sc.lineTo(b[0], b[1]);
-  sc.strokeStyle = color; sc.lineWidth = width; sc.lineCap = 'round'; sc.stroke();
-}
-function limb(pts, color, width) {
-  sc.beginPath(); pts.forEach(([x, y], i) => i ? sc.lineTo(x, y) : sc.moveTo(x, y));
-  sc.strokeStyle = color; sc.lineWidth = width; sc.lineCap = 'round'; sc.lineJoin = 'round'; sc.stroke();
+/* ---------- Luistelija ---------- */
+function limb(c, pts, color, width) {
+  c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  c.strokeStyle = color; c.lineWidth = width; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
 }
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+// Kartiomainen raaja, jossa pyöreä varjostus: tumma reuna, valo ja heijastus vastakkaisella reunalla.
+function cyl(c, a, b, wa, wb, col, lightSide = -1) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+  const g = c.createLinearGradient(a[0] - nx * wa / 2, a[1] - ny * wa / 2, a[0] + nx * wa / 2, a[1] + ny * wa / 2);
+  const [dark, mid, lite] = col, L = lightSide < 0;
+  g.addColorStop(0, L ? lite : dark); g.addColorStop(.35, mid); g.addColorStop(.7, mid); g.addColorStop(1, L ? dark : lite);
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(a[0] + nx * wa / 2, a[1] + ny * wa / 2); c.lineTo(b[0] + nx * wb / 2, b[1] + ny * wb / 2);
+  c.lineTo(b[0] - nx * wb / 2, b[1] - ny * wb / 2); c.lineTo(a[0] - nx * wa / 2, a[1] - ny * wa / 2);
+  c.closePath(); c.fill();
+  c.beginPath(); c.arc(a[0], a[1], wa / 2, 0, 7); c.fill();
+  c.beginPath(); c.arc(b[0], b[1], wb / 2, 0, 7); c.fill();
+}
+const SUIT = ['#07080a', '#17191e', '#3a3f49'], RED = ['#7a1a0a', '#d33a18', '#ff8a5c'];
 
-function drawSkater(now, poles) {
+function paintSkater(c, now) {
   const dir = lastSide === 'left' ? -1 : 1;
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
   const ext = 1 - (1 - raw) ** 2;
   const low = phase === 'set' ? 8 : phase === 'marks' ? 3 : 0;
-  const sway = -dir * ext * 16, sup = -dir;
-  const SUIT = '#112a4f', DARK = '#0a1a33', STRIPE = '#e8eef5', ACC = '#f0502a';
+  const bob = Math.sin(raw * Math.PI) * 2.5;
+  const sway = -dir * ext * 16, sup = -dir, ls = themeName === 'day' ? (sunAngle() > 0 ? 1 : -1) : -1;
+  c.clearRect(0, 0, W, H);
+  c.save(); c.translate(360, FOOT); c.rotate(-cam * .2);
 
-  // Varjot lähimmistä valotolpista
-  for (const p of poles) {
-    const dz = SKZ - p.z, dx = 0 - p.x, d = Math.hypot(dx, dz); if (d > 40) continue;
-    const L = clamp(26 / Math.max(4, d) * 1.6, .6, 2.6), a = clamp(.2 - d / 200, .03, .18);
-    const [ex, ey] = proj(dx / d * L, SKZ + dz / d * L);
-    sc.save(); sc.translate(360, 268); sc.rotate(Math.atan2(ey - 268, ex - 360));
-    const len = Math.hypot(ex - 360, ey - 268);
-    sc.fillStyle = `rgba(15,30,45,${a})`; sc.beginPath(); sc.ellipse(len / 2, 0, len / 2 + 14, 9, 0, 0, 7); sc.fill();
+  const hipY = -92 + low + bob;
+  const legs = [
+    { s: sup, hip: [sway + sup * 12, hipY], knee: [sway * .6 + sup * 19, -54 + low * .5], ankle: [sup * 11 + sway * .4, -12], tilt: 0, push: false },
+    { s: dir, hip: [sway + dir * 12, hipY], knee: [dir * (21 + 34 * ext) + sway * .5, -56 + 8 * ext], ankle: [dir * (16 + 108 * ext), -12 + 5 * ext], tilt: dir * .55 * ext, push: true }
+  ];
+  // Taempi jalka ensin: ojentuva jalka jää tukijalan taakse
+  for (const Lg of [...legs].sort(a => a.push ? -1 : 1)) {
+    cyl(c, Lg.knee, Lg.ankle, 19, 12, RED, ls);
+    cyl(c, Lg.hip, Lg.knee, 27, 19, SUIT, ls);
+    // Kenkä ja pitkä klap-terä, joka osoittaa eteenpäin pakopistettä kohti
+    c.save(); c.translate(Lg.ankle[0], Lg.ankle[1]); c.rotate(Lg.tilt);
+    c.fillStyle = '#050507'; c.beginPath(); c.roundRect(-8, -4, 16, 14, 4); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-6, -2, 3, 9);
+    c.strokeStyle = '#2a2e35'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 10); c.lineTo(0, 13); c.stroke();
+    c.strokeStyle = '#e8eef2'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 14); c.lineTo(Lg.push ? -Lg.s * 4 : 0, 5); c.stroke();
+    c.restore();
+  }
+
+  // Lantio ja selkä kumarassa
+  const tilt = dir * ext * .1, bx = sway * 1.05;
+  c.save(); c.translate(bx, -124 + low + bob); c.rotate(tilt);
+  for (const s of [-1, 1]) { c.fillStyle = '#0c0d10'; c.beginPath(); c.ellipse(s * 11, 28, 14, 12, s * .2, 0, 7); c.fill(); }
+  const back = c.createRadialGradient(ls * 14, -14, 4, 0, 0, 46);
+  back.addColorStop(0, '#41464f'); back.addColorStop(.5, '#16181d'); back.addColorStop(1, '#060708');
+  c.fillStyle = back;
+  c.beginPath();
+  c.moveTo(-25, 30); c.bezierCurveTo(-30, 14, -22, 2, -27, -14);
+  c.bezierCurveTo(-31, -24, -36, -30, -30, -36);
+  c.quadraticCurveTo(0, -44, 30, -36);
+  c.bezierCurveTo(36, -30, 31, -24, 27, -14);
+  c.bezierCurveTo(22, 2, 30, 14, 25, 30);
+  c.quadraticCurveTo(0, 36, -25, 30); c.fill();
+  // Punainen yläselkä ja hartiat, alareuna kaartuu V:ksi
+  c.save(); c.clip();
+  const red = c.createLinearGradient(-36, 0, 36, 0);
+  red.addColorStop(0, ls < 0 ? RED[2] : RED[0]); red.addColorStop(.4, RED[1]); red.addColorStop(1, ls < 0 ? RED[0] : RED[2]);
+  c.fillStyle = red; c.beginPath(); c.moveTo(-42, -46); c.lineTo(42, -46); c.lineTo(42, -22); c.quadraticCurveTo(0, 0, -42, -22); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.moveTo(-42, -22); c.quadraticCurveTo(0, 0, 42, -22); c.lineTo(42, -19); c.quadraticCurveTo(0, 3, -42, -19); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-1.5, -10, 3, 34);                    // selkäranka
+  c.fillStyle = 'rgba(255,255,255,.08)'; c.beginPath(); c.ellipse(-14 * -ls, -16, 10, 6, -.3, 0, 7); c.fill();
+  c.restore();
+  c.restore();
+
+  // Kädet: 500 m:llä heilurit, 1 500 m:llä selän takana loppukiriin asti
+  const shY = -146 + low + bob, sh = s => [bx + s * 28, shY];
+  const swingArms = goal === 500 || bell || phase === 'set';
+  const arms = swingArms ? [
+    { s: dir, el: [bx + dir * (40 + 4 * ext), shY + 6 - 4 * ext], hd: [bx + dir * (24 - 4 * ext), shY + 14 - 14 * ext] },
+    { s: -dir, el: [bx - dir * (56 + 10 * ext), shY + 14], hd: [bx - dir * (64 + 14 * ext), shY + 32] }
+  ] : [
+    { s: -1, el: [bx - 38, shY + 22], hd: [bx - 5, shY + 34] },
+    { s: 1, el: [bx + 38, shY + 22], hd: [bx + 5, shY + 36] }
+  ];
+  for (const a of arms) {
+    cyl(c, sh(a.s), a.el, 14, 12, RED, ls);
+    cyl(c, a.el, a.hd, 12, 10, SUIT, ls);
+    if (a.s === -1) cyl(c, lerp(sh(-1), a.el, .38), lerp(sh(-1), a.el, .62), 14.5, 13.5, ['#b9c2c9', '#f4f6f8', '#ffffff'], ls);   // sisäradan valkoinen käsinauha
+    c.fillStyle = '#060608'; c.beginPath(); c.ellipse(a.hd[0], a.hd[1], 7, 6, 0, 0, 7); c.fill();
+  }
+
+  // Sininen kypärä tuuletusrei'illä
+  const hx = bx + dir * ext * 3, hy = -162 + low + bob * .5;
+  c.fillStyle = '#0e0f12'; c.beginPath(); c.ellipse(hx, hy + 9, 9, 6, 0, 0, 7); c.fill();         // niska
+  const hg = c.createRadialGradient(hx + ls * 6, hy - 8, 2, hx, hy, 20);
+  hg.addColorStop(0, '#8fc0ff'); hg.addColorStop(.35, '#2a7cf0'); hg.addColorStop(1, '#0b3c95');
+  c.fillStyle = hg; c.beginPath(); c.ellipse(hx, hy, 17.5, 16, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(5,20,60,.75)';
+  for (const [vx, vy, r] of [[-7, -6, -.4], [0, -9, 0], [7, -6, .4], [-4, 2, -.2], [4, 2, .2]]) { c.beginPath(); c.ellipse(hx + vx, hy + vy, 1.6, 4.2, r, 0, 7); c.fill(); }
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(hx + ls * 7, hy - 9, 4.5, 2.6, ls * .5, 0, 7); c.fill();
+  c.restore();
+
+  for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
+}
+
+function shadowVectors(rows) {        // varjon suunta ruudulla per pikselin korkeus
+  const toScreen = (gx, gz) => {
+    const [fx, fy] = proj(0, SKZ), [ex, ey] = proj(gx, Math.max(1.3, SKZ + gz));
+    return [(ex - fx) / (F / SKZ), (ey - fy) / (F / SKZ)];
+  };
+  if (themeName === 'day') {
+    const a = sunAngle(), k = 2.6;
+    return { list: [{ v: toScreen(-Math.sin(a) * k, -Math.cos(a) * k), a: 1 }], ground: [-Math.sin(a), -Math.cos(a)] };
+  }
+  const list = [];
+  const ahead = rows.filter(z => z > SKZ).sort((p, q) => p - q)[0], behind = rows.filter(z => z <= SKZ).sort((p, q) => q - p)[0];
+  for (const z of [ahead, behind]) if (z !== undefined) { const dz = SKZ - z, d = Math.abs(dz); list.push({ v: toScreen(0, dz / 8), a: clamp(1 - d / ROW_GAP, .3, 1) }); }
+  return { list, ground: null };
+}
+
+function drawSkaterLayer(now, rows) {
+  paintSkater(skx, now);
+  const sv = shadowVectors(rows);
+  // Varjot: siluetti litistettynä maahan valon suunnasta
+  fxx.clearRect(0, 0, W, H); fxx.globalCompositeOperation = 'source-over';
+  fxx.drawImage(skCan, 0, 0); fxx.globalCompositeOperation = 'source-in';
+  fxx.fillStyle = T.shadow; fxx.fillRect(0, 0, W, H); fxx.globalCompositeOperation = 'source-over';
+  for (const s of sv.list) {
+    const [sx, sy] = s.v;
+    sc.save(); sc.globalAlpha = s.a;
+    sc.setTransform(1, 0, -sx, -sy, sx * FOOT, FOOT + sy * FOOT);
+    sc.drawImage(fxCan, 0, 0, W, FOOT, 0, 0, W, FOOT);
     sc.restore();
   }
+  // Peilikuva märässä jäässä
+  fxx.clearRect(0, 0, W, H);
+  fxx.save(); fxx.setTransform(1, 0, 0, -1, 0, 2 * FOOT + 6); fxx.drawImage(skCan, 0, 0); fxx.restore();
+  fxx.globalCompositeOperation = 'destination-in';
+  const g = fxx.createLinearGradient(0, FOOT, 0, H); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  fxx.fillStyle = g; fxx.fillRect(0, 0, W, H); fxx.globalCompositeOperation = 'source-over';
+  sc.globalAlpha = T.refl; sc.drawImage(fxCan, 0, 0); sc.globalAlpha = 1;
   // Potkujen jäljet
   for (const m of trails) {
     const age = (now - m.t) / 650; if (age < 0 || age > 1) continue;
     const d = m.side === 'left' ? -1 : 1, x = 360 + d * (40 + 90 * (1 - age * .3));
-    sc.globalAlpha = .85 * (1 - age);
-    seg([x - d * 30, 266 + age * 18], [x + d * 26, 258 + age * 18], '#ffffff', 3);
+    sc.globalAlpha = .85 * (1 - age); sc.strokeStyle = '#fff'; sc.lineWidth = 3; sc.lineCap = 'round';
+    sc.beginPath(); sc.moveTo(x - d * 30, FOOT + 4 + age * 18); sc.lineTo(x + d * 26, FOOT - 4 + age * 18); sc.stroke();
     sc.globalAlpha = 1;
   }
+  sc.drawImage(skCan, 0, 0);
+  return sv.ground;
+}
 
-  sc.save();
-  sc.translate(360, 268);
-  sc.rotate(-cam * .2);
-  sc.fillStyle = 'rgba(10,25,35,.28)';
-  sc.beginPath(); sc.ellipse(sway * .5, 2, 62 + ext * 30, 7, 0, 0, 7); sc.fill();
-
-  const hipY = -94 + low;
-  const legs = [
-    { s: sup, hip: [sway + sup * 13, hipY], knee: [sway * .6 + sup * 20, -55 + low * .5], foot: [sup * 12 + sway * .4, -14], tilt: 0 },
-    { s: dir, hip: [sway + dir * 13, hipY], knee: [dir * (22 + 34 * ext) + sway * .5, -57 + 8 * ext], foot: [dir * (16 + 108 * ext), -14 + 6 * ext], tilt: dir * .5 * ext }
-  ];
-  for (const L of legs) {
-    limb([L.hip, L.knee], SUIT, 27);
-    limb([L.knee, L.foot], DARK, 20);
-    limb([[L.hip[0] + L.s * 9, L.hip[1] + 4], [L.knee[0] + L.s * 9, L.knee[1]]], STRIPE, 4);
-    limb([[L.hip[0] - L.s * 7, L.hip[1] + 6], [L.knee[0] - L.s * 6, L.knee[1] - 2]], 'rgba(255,255,255,.08)', 6);
-    sc.save(); sc.translate(L.foot[0], L.foot[1]); sc.rotate(L.tilt);
-    sc.fillStyle = '#07080c'; sc.beginPath(); sc.roundRect(-9, -4, 18, 16, 4); sc.fill();
-    seg([0, 12], [0, 16], '#d7e0e6', 3);
-    sc.fillStyle = 'rgba(255,255,255,.2)'; sc.fillRect(-7, -2, 3, 10);
-    sc.restore();
-  }
-
-  const tilt = dir * ext * .1, bx = sway * 1.05;
-  sc.save(); sc.translate(bx, -124 + low); sc.rotate(tilt);
-  const torso = sc.createLinearGradient(-36, 0, 36, 0);
-  torso.addColorStop(0, DARK); torso.addColorStop(.45, '#1c4277'); torso.addColorStop(1, DARK);
-  sc.fillStyle = torso; sc.beginPath(); sc.ellipse(0, 0, 35, 30, 0, 0, 7); sc.fill();
-  sc.fillStyle = ACC; sc.beginPath(); sc.ellipse(0, -17, 30, 11, 0, Math.PI, 0); sc.fill();
-  sc.strokeStyle = STRIPE; sc.lineWidth = 4;
-  sc.beginPath(); sc.moveTo(-24, -12); sc.quadraticCurveTo(0, -4, 24, -12); sc.stroke();
-  sc.strokeStyle = 'rgba(255,255,255,.14)'; sc.lineWidth = 3;
-  sc.beginPath(); sc.moveTo(0, -6); sc.quadraticCurveTo(-2, 8, 0, 28); sc.stroke();
-  sc.restore();
-
-  const sh = s => [bx + s * 30, -144 + low];
-  const swingArms = goal === 500 || bell || phase === 'set';
-  const arms = swingArms ? [
-    { s: dir, el: [bx + dir * (40 + 6 * ext), -150 - 8 * ext + low], hd: [bx + dir * (16 - 6 * ext), -160 - 10 * ext + low] },
-    { s: -dir, el: [bx - dir * (58 + 10 * ext), -132 + low], hd: [bx - dir * (64 + 14 * ext), -114 + low] }
-  ] : [
-    { s: -1, el: [bx - 40, -124 + low], hd: [bx - 4, -112 + low] },
-    { s: 1, el: [bx + 40, -124 + low], hd: [bx + 4, -110 + low] }
-  ];
-  for (const a of arms) {
-    limb([sh(a.s), a.el, a.hd], SUIT, 13);
-    if (a.s === -1) seg(lerp(sh(-1), a.el, .35), lerp(sh(-1), a.el, .6), '#ffffff', 13);   // sisäradan valkoinen käsinauha
-    sc.fillStyle = '#07080c'; sc.beginPath(); sc.arc(a.hd[0], a.hd[1], 6.5, 0, 7); sc.fill();
-  }
-
-  // Kypärä raidoin, kuten julisteessa
-  const hx = bx + dir * ext * 3, hy = -160 + low;
-  sc.fillStyle = '#eef2f6'; sc.beginPath(); sc.ellipse(hx, hy, 17, 16, 0, 0, 7); sc.fill();
-  sc.save(); sc.beginPath(); sc.ellipse(hx, hy, 17, 16, 0, 0, 7); sc.clip();
-  sc.fillStyle = SUIT; sc.fillRect(hx - 5, hy - 18, 10, 36); sc.fillRect(hx - 17, hy + 6, 34, 12);
-  sc.fillStyle = 'rgba(0,0,0,.18)'; sc.beginPath(); sc.ellipse(hx + 7, hy + 4, 14, 16, 0, 0, 7); sc.fill();
-  sc.restore();
-  sc.fillStyle = 'rgba(255,255,255,.45)'; sc.beginPath(); sc.ellipse(hx - 7, hy - 8, 5, 3, -.5, 0, 7); sc.fill();
-  sc.restore();
-
-  for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
+function drawWorld(now) {
+  const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .1) : 0; lastFrame = now;
+  buildBend();
+  drawBackdrop();
+  drawGround();
+  const rows = lampRows();
+  drawReflections(rows);
+  drawTrackFurniture();
+  const ground = themeName === 'day' ? [-Math.sin(sunAngle()), -Math.cos(sunAngle())] : null;
+  drawTrainees(now, ground);
+  drawRig(rows.filter(z => z > SKZ + 1));
+  drawSkaterLayer(now, rows);
+  drawRig(rows.filter(z => z <= SKZ + 1));
+  drawAir(dt);
 }
 
 function drawHud(now) {
@@ -666,9 +816,7 @@ function drawRink() {
 }
 
 function render(now) {
-  const { dt, poles } = drawScene(now);
-  drawSkater(now, poles);
-  drawSnow(dt);
+  drawWorld(now);
   drawHud(now);
   drawRink();
   $('distance').textContent = Math.floor(meters) + ' m';
@@ -786,5 +934,6 @@ $('short').onclick = () => select(500);
 $('long').onclick = () => select(1500);
 
 paintMute();
+paintTheme();
 fact();
 select(new URLSearchParams(location.search).get('matka') === '1500' ? 1500 : 500);

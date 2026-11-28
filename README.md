@@ -4,13 +4,19 @@ Pikaluistelupeli selaimessa. Pelaaja luistelee yöllisellä 333⅓ metrin ulkora
 
 ## Ympäristö
 
-Luistelijanäkymä on piirretty perspektiiviin metreinä. Kaikki radan kohteet ovat kiinteillä paikoillaan, joten ne lähestyvät ja ohittuvat vauhdin mukaan:
-- valotolpat valokeiloineen ja heijastuksineen märässä jäässä
-- laidat, mainoslaudat, lumivalli ja luistinjäljet
-- kaarteiden kartiot vain siellä, missä rata oikeasti kaartaa
-- harjoittelevat luistelijat ulkoradalla, joista yhdellä on heijastinliivi
+Luistelijanäkymä on piirretty perspektiiviin metreinä. Ympäristö on mallinnettu Viitaniemen ulkoradan mukaan. Kaikki radan kohteet ovat kiinteillä paikoillaan, joten ne lähestyvät ja ohittuvat vauhdin mukaan:
+- valaisinrivit vaijereissa betonipylväiden välissä
+- sininen ja punaoranssi ratamerkintä
+- kaarteissa keltaiset ratapalikat ja kaarteen alussa ja lopussa punaiset liput
+- lumivallit, luistinjäljet ja harjoittelevat luistelijat
 
-Kaarre näkyy jo ennen kuin luistelija on siinä. Taustapanoraama (puuraja, katsomo, kerrostalot, näkötorni ja kaupungin kajo) kääntyy kaarteessa. Tolppien valot heittävät luistelijasta varjot, ja ilmassa leijailee lunta.
+Kaarre näkyy jo ennen kuin luistelija on siinä, ja taustapanoraama kääntyy kaarteessa.
+
+Valaistuksen voi vaihtaa yläpalkista. Oletus määräytyy kellonajan mukaan.
+- **Päivä:** matala talviaurinko luo pitkät varjot ja kirkkaan kimalluksen jäähän.
+- **Ilta:** valaisimet hehkuvat ja heijastuvat märästä jäästä.
+
+Luistelija on piirretty varjostetuista raajoista: punamusta puku, sininen kypärä ja sisäradan valkoinen käsinauha. Varjo lasketaan siluetista valon suunnan mukaan, ja peilikuva näkyy jäässä. Potkuista lentää jääsirua.
 
 ## Matkat
 
