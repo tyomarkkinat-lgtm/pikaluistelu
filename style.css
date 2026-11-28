@@ -63,8 +63,12 @@ canvas{display:block;width:100%;border-radius:10px}
 .meter{position:relative;flex:1;height:8px;background:#1c3446;border-radius:8px;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,#4fa6d3,var(--lilac));border-radius:8px;transition:width .08s linear}
 .meter i.low{background:linear-gradient(90deg,#c2412b,var(--cone))}
-.beat em{position:absolute;top:0;bottom:0;left:81%;width:19%;background:#ffffff26;border-left:2px solid #fff8}
-.beat i{transition:none}
+.beat{height:12px}
+.beat em{position:absolute;top:0;bottom:0;left:61.2%;width:16.5%;background:#ffffff30;border-left:2px solid #fffa;border-right:2px solid #fffa;z-index:1}
+.beat i{transition:none;background:#6f8796}
+.beat i.early{background:#6f8796}
+.beat i.ideal{background:linear-gradient(90deg,#4fa6d3,#5ee39a)}
+.beat i.late{background:linear-gradient(90deg,#4fa6d3,#e8602c)}
 .status{margin:6px 2px 10px;height:2.7em;line-height:1.35;overflow:hidden;font-weight:700}
 .pads{display:flex;gap:10px}
 .pads button{flex:1;min-height:64px;font-size:21px;border:0;background:#1d3346;color:#e6eef3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .06s,transform .06s}

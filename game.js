@@ -52,15 +52,17 @@ function wrDist(goal, rec, t) { const { tau, V } = wrModel(goal, rec); return Ma
 function wrTimeAt(goal, rec, d) { let a = 0, b = rec.t; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; wrDist(goal, rec, m) < d ? a = m : b = m; } return (a + b) / 2; }
 const fmtDiff = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2).replace('.', ',') + ' s';
 const fmtRec = t => t >= 60 ? Math.floor(t / 60) + '.' + (t % 60).toFixed(2).padStart(5, '0').replace('.', ',') : t.toFixed(2).replace('.', ',');
-let gameRec = null, gameRecReq = 0;
+let gameRec = null, gameRecReq = 0, gameRecReady = false;   // ready = ladattu onnistuneesti tälle matkalle
 async function loadGameRecord() {
   if (!Board.online) { gameRec = null; paintGameRecord(); return; }
   const req = ++gameRecReq, g = goal;
+  if (!gameRec || gameRec.goal !== g) { gameRec = null; gameRecReady = false; }
   try {
     const r = await Board.record(g);
     if (req !== gameRecReq) return;
     gameRec = r ? { name: r.name, time: r.time_ms / 1000, samples: Array.isArray(r.samples) && r.samples.length ? r.samples : null, at: r.created_at, goal: g } : null;
-  } catch { if (req === gameRecReq) gameRec = null; }
+    gameRecReady = true;
+  } catch { if (req === gameRecReq) { gameRec = null; gameRecReady = false; } }
   paintGameRecord();
   paintGhostOpt();
 }
@@ -196,7 +198,7 @@ function setStatus(t) { if (t !== statusText) { statusText = t; $('status').text
 
 const INSTR = {
   500: 'Lähtölaukaus tulee satunnaisella viiveellä, joten älä ennakoi. Luistelija potkaisee vain, kun painat vuorotellen Vasen ja Oikea. Sama painike kahdesti peräkkäin ei vie eteenpäin, ja vauhti hiipuu. Seuraavaksi painettava painike hehkuu. Kaarteissa tasainen rytmi kantaa, ja liian kova tahti vie voimat ennen maalia. Näppäimistöllä toimivat nuolinäppäimet.',
-  1500: 'Paina vuorotellen Vasen ja Oikea palkin tahdissa, kun palkki osuu vaaleaan alueeseen. Sama painike kahdesti peräkkäin ei vie eteenpäin. Tiheämpi rytmi kuluttaa voimia. Säästä viimeiseen kierrokseen.'
+  1500: 'Paina vuorotellen Vasen ja Oikea palkin tahdissa, kun palkki on vaalealla alueella ja muuttuu vihreäksi. Harmaa palkki tarkoittaa liian aikaista potkua, oranssi myöhästynyttä. Sama painike kahdesti peräkkäin ei vie eteenpäin. Tiheämpi rytmi kuluttaa voimia. Säästä viimeiseen kierrokseen.'
 };
 
 function select(n) {
@@ -243,6 +245,7 @@ function start() {
   $('short').disabled = $('long').disabled = true;
   toMarks(performance.now());
   frame = requestAnimationFrame(tick);
+  loadGameRecord();   // tuore pelin ME: joku muu on voinut rikkoa sen sillä välin
 }
 
 function toMarks(now) {
@@ -298,7 +301,7 @@ function kick(side) {
     speed = Math.min(17.2, speed + gain);
   } else {
     const early = gap !== null && gap < .48;
-    const quality = gap === null ? 1 : Math.max(.2, 1 - Math.abs(gap - .59) * 2.2);
+    const quality = gap === null ? 1 : Math.max(.2, 1 - (gap < .59 ? (.59 - gap) * 2.2 : (gap - .59) * 1.5));   // myöhästyminen maksaa vähemmän kuin kiirehtiminen
     energy = clamp(energy + (early ? -1.9 : gap > .65 ? .7 : -.16), 0, 100);
     speed = Math.min(energy < 10 ? 11 : early ? 18.2 : 16.8, speed + (early ? 1.9 : 2.0 * quality));   // loppukiri sallii hieman kovemman vauhdin
     say(early ? 'Kiri kuluttaa voimia' : gap > .85 ? 'Lyhennä liukua' : 'Hyvä potku', 600);
@@ -377,6 +380,7 @@ function finish(t, dq) {
 
   if (dq) {
     result = null;
+    $('result').classList.remove('newwr'); $('wrline').textContent = '';
     $('finish').textContent = 'Hylätty: kaksi väärää lähtöä';
     item('Vinkki', 'Odota laukausta');
     $('submit').hidden = true; $('share').hidden = $('card').hidden = true;
@@ -391,7 +395,7 @@ function finish(t, dq) {
     for (let i = 2; i < splits.length; i++) if (Math.abs(splitMarks[i] - splitMarks[i - 1] - LAP) < 1) laps.push(splits[i] - splits[i - 1]);
     result = { goal, time: t, improved, reaction, laps };
     const R = RECORDS[goal], beatM = t < R.men.t, beatW = t < R.women.t;
-    const beatGame = Board.online && (!gameRec || t < gameRec.time);
+    const beatGame = Board.online && gameRecReady && (!gameRec || (gameRec.goal === goal && t < gameRec.time));
     result.beatGame = beatGame; result.samples = samples.slice();
     $('result').classList.toggle('newwr', beatGame);
     $('finish').textContent = beatGame ? 'Uusi pelin maailmanennätys! ' + format(t) : (improved ? 'Oma ennätys! ' : 'Maalissa ') + format(t);
@@ -1003,7 +1007,10 @@ function render(now) {
   $('distance').textContent = Math.floor(meters) + ' m';
   $('time').textContent = format(clock);
   const e = $('energy'); e.style.width = energy + '%'; e.classList.toggle('low', energy < 30);
-  $('beat').style.width = (phase === 'race' && lastKick ? Math.min(100, (now - lastKick) / 5.9) : 0) + '%';
+  // Rytmipalkki: täysi leveys 0,85 s. Vaalea alue 0,52–0,66 s on paras potkuhetki.
+  const bg = phase === 'race' && lastKick ? (now - lastKick) / 1000 : 0, bi = $('beat');
+  bi.style.width = Math.min(100, bg / .85 * 100) + '%';
+  bi.className = !bg ? '' : bg < .48 ? 'early' : bg <= .66 ? 'ideal' : 'late';
 }
 
 /* ---------- Tulostaulu ---------- */
