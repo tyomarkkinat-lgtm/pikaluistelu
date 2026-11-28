@@ -43,6 +43,7 @@ Tuloksessa näkyvät reaktioaika, 100 m väliaika, kierrosajat, huippunopeus ja 
 
 ```
 index.html            sivu
+i18n.js               suomen- ja englanninkieliset tekstit sekä kielen valinta
 style.css             ulkoasu
 game.js               pelilogiikka, fysiikka ja piirto (canvas)
 leaderboard.js        tulostaulu: Supabase tai laitteen omat ajat
@@ -71,6 +72,14 @@ python3 -m http.server
 Peli on julki osoitteessa https://tyomarkkinat-lgtm.github.io/pikaluistelu/. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
 
 Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
+
+## Kielet
+
+Peli toimii suomeksi ja englanniksi. Kielen voi vaihtaa yläpalkin FI/EN-painikkeesta.
+- **Linkit:** `?lang=en` avaa englanninkielisen version ja `?lang=fi` suomenkielisen.
+- **Oletuskieli:** suomi, jos selaimen kielissä on suomi tai laite on Suomen aikavyöhykkeellä. Muuten englanti.
+- **Tekstit:** kaikki tekstit ovat tiedostossa `i18n.js`. Englanninkielinen juliste on `assets/poster-en.webp`, ja se on tehty komennolla `tools/poster_title.py "SPEED SKATING"`.
+- **Kärkilista** on yhteinen molemmille kielille.
 
 ## Kärkilista ja pelin ME
 

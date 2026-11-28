@@ -18,6 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://tyomarkkinat-lgtm.github.io/pikaluistelu/assets/og.jpg">
 <link rel="canonical" href="https://tyomarkkinat-lgtm.github.io/pikaluistelu/">
+<link rel="alternate" hreflang="fi" href="https://tyomarkkinat-lgtm.github.io/pikaluistelu/?lang=fi">
+<link rel="alternate" hreflang="en" href="https://tyomarkkinat-lgtm.github.io/pikaluistelu/?lang=en">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -27,8 +29,9 @@
 <div class="stadium" aria-hidden="true"></div>
 <main>
 <header class="top glass">
-  <b class="brand">PIKALUISTELU</b>
-  <span>Selainpeli</span>
+  <b class="brand" data-i18n="brand">PIKALUISTELU</b>
+  <span data-i18n="subtitle">Selainpeli</span>
+  <button id="lang" class="chip" lang="en">EN</button>
   <button id="tod" class="chip" aria-label="Vaihda valaistus">Päivä</button>
   <button id="mute" class="icon" aria-pressed="false" aria-label="Mykistä äänet" title="Äänet">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden/></svg>
@@ -36,53 +39,53 @@
 </header>
 
 <h1 class="poster"><img src="assets/poster.webp" alt="Pikaluistelu. Pikaluistelija kaartaa valaistulla ulkoradalla."></h1>
-<nav aria-label="Kilpailumatka">
-  <button id="short" aria-pressed="true">500 m sprintti</button>
-  <button id="long" aria-pressed="false">1 500 m rytmikisa</button>
+<nav aria-label="Kilpailumatka" data-i18n-aria="distAria">
+  <button id="short" aria-pressed="true" data-i18n="dist500">500 m sprintti</button>
+  <button id="long" aria-pressed="false" data-i18n="dist1500">1 500 m rytmikisa</button>
 </nav>
 <div class="ghostopt glass">
-  <label class="check"><input type="checkbox" id="ghoston"> Haamuluistelija</label>
-  <select id="ghostwho" aria-label="Kenen ajoa haamu luistelee">
-    <option value="own">Oma ennätys</option>
-    <option value="game">Pelin ME</option>
-    <option value="isu">ISU:n ME (miehet)</option>
+  <label class="check"><input type="checkbox" id="ghoston"> <span data-i18n="ghostLabel">Haamuluistelija</span></label>
+  <select id="ghostwho" aria-label="Kenen ajoa haamu luistelee" data-i18n-aria="ghostWhoAria">
+    <option value="own" data-i18n="ghostOwn">Oma ennätys</option>
+    <option value="game" data-i18n="ghostGame">Pelin ME</option>
+    <option value="isu" data-i18n="ghostIsu">ISU:n ME (miehet)</option>
   </select>
   <small id="ghostinfo"></small>
 </div>
 <p id="instructions" class="glass"></p>
 <div id="pregame"></div>
 
-<section class="race" aria-label="Jäärata">
+<section class="race" aria-label="Jäärata" data-i18n-aria="raceAria">
   <p id="gamewr" class="gamewr" hidden></p>
   <div class="stats">
-    <div><small>AIKA</small><b id="time">0,00 s</b></div>
-    <div><small>MATKA</small><b id="distance">0 m</b></div>
-    <div><small>OMA ENNÄTYS</small><b id="record">·</b></div>
+    <div><small data-i18n="statTime">AIKA</small><b id="time">0,00 s</b></div>
+    <div><small data-i18n="statDist">MATKA</small><b id="distance">0 m</b></div>
+    <div><small data-i18n="statBest">OMA ENNÄTYS</small><b id="record">·</b></div>
   </div>
-  <canvas id="athlete" width="720" height="320" aria-label="Luistelija takaa kuvattuna ulkoradalla. Jokainen vuoropotku näkyy jalan liikkeenä ja jälkenä jäässä."></canvas>
+  <canvas id="athlete" width="720" height="320" data-i18n-aria="athleteAria" aria-label="Luistelija takaa kuvattuna ulkoradalla. Jokainen vuoropotku näkyy jalan liikkeenä ja jälkenä jäässä."></canvas>
   <div class="bars">
-    <div class="bar"><span>Voimat</span><div class="meter"><i id="energy"></i></div></div>
-    <div class="bar" id="rhythm" hidden><span>Potkuhetki</span><div class="meter beat"><i id="beat"></i><em></em></div></div>
+    <div class="bar"><span data-i18n="energy">Voimat</span><div class="meter"><i id="energy"></i></div></div>
+    <div class="bar" id="rhythm" hidden><span data-i18n="beat">Potkuhetki</span><div class="meter beat"><i id="beat"></i><em></em></div></div>
   </div>
-  <canvas id="rink" width="840" height="300" aria-label="Luistelijan sijainti Viitaniemen 333⅓ metrin radalla"></canvas>
+  <canvas id="rink" width="840" height="300" data-i18n-aria="rinkAria" aria-label="Luistelijan sijainti Viitaniemen 333⅓ metrin radalla"></canvas>
   <div id="status" class="status" role="status"></div>
-  <div class="pads"><button id="left"><span aria-hidden="true">◀ </span>Vasen</button><button id="right">Oikea<span aria-hidden="true"> ▶</span></button></div>
+  <div class="pads"><button id="left"><span aria-hidden="true">◀ </span><span data-i18n="left">Vasen</span></button><button id="right"><span data-i18n="right">Oikea</span><span aria-hidden="true"> ▶</span></button></div>
 </section>
-<div class="actions"><button class="primary" id="start">Lähde viivalle</button><button id="stop" hidden>Keskeytä</button></div>
+<div class="actions"><button class="primary" id="start" data-i18n="start">Lähde viivalle</button><button id="stop" hidden data-i18n="stop">Keskeytä</button></div>
 
 <section id="result" class="glass" hidden>
   <h2 id="finish"></h2>
   <p id="wrline" class="wrline"></p>
   <ul id="summary" class="summary"></ul>
   <form id="submit" class="submit" hidden>
-    <label for="name">Lisää aikasi kärkilistalle</label>
-    <div class="row"><input id="name" name="name" maxlength="16" autocomplete="nickname" placeholder="Nimimerkki" required><button class="primary" type="submit">Lähetä</button></div>
-    <small>Käytä nimimerkkiä, älä koko nimeäsi.</small>
+    <label for="name" data-i18n="submitLabel">Lisää aikasi kärkilistalle</label>
+    <div class="row"><input id="name" name="name" maxlength="16" autocomplete="nickname" placeholder="Nimimerkki" data-i18n-ph="namePh" required><button class="primary" type="submit" data-i18n="send">Lähetä</button></div>
+    <small data-i18n="nameHint">Käytä nimimerkkiä, älä koko nimeäsi.</small>
     <small id="submitinfo" role="status"></small>
   </form>
   <div class="actions">
-    <button id="share">Haasta kaveri</button>
-    <button id="card">Tuloskortti</button>
+    <button id="share" data-i18n="share">Haasta kaveri</button>
+    <button id="card" data-i18n="card">Tuloskortti</button>
   </div>
   <small id="shareinfo" role="status"></small>
 </section>
@@ -91,7 +94,7 @@
   <h2 id="rectitle">Maailmanennätykset</h2>
   <div id="gamerec" class="gamerec"></div>
   <ul id="recordlist"></ul>
-  <p class="note">Pelin ME on kärkilistan nopein aika. Saat sen haamuksi rinnallesi lähtöruudun Haamuluistelija-täpästä. ISU:n ennätykset: ennätyslista, päivitetty 6.5.2026.</p>
+  <p class="note" data-i18n="recNote">Pelin ME on kärkilistan nopein aika. Saat sen haamuksi rinnallesi lähtöruudun Haamuluistelija-täpästä. ISU:n ennätykset: ennätyslista, päivitetty 6.5.2026.</p>
 </section>
 
 <section class="board glass" aria-labelledby="boardtitle">
@@ -100,17 +103,17 @@
   <ol id="boardlist"></ol>
 </section>
 
-<div class="card glass" id="factcard"><h2>Tiesitkö?</h2><p id="fact"></p><div class="factrow"><a id="source" class="src"></a><button id="next">Seuraava</button></div></div>
+<div class="card glass" id="factcard"><h2 data-i18n="factTitle">Tiesitkö?</h2><p id="fact"></p><div class="factrow"><a id="source" class="src"></a><button id="next" data-i18n="next">Seuraava</button></div></div>
 <section class="clubs glass" aria-labelledby="clubstitle">
-  <h2 id="clubstitle">Löydä pikaluisteluseura</h2>
-  <p class="note">Pikaluistelua harrastetaan ympäri Suomen. Seuran sivuilta löydät harjoitusryhmät ja yhteystiedot.</p>
-  <h3>Etelä-Suomi</h3>
+  <h2 id="clubstitle" data-i18n="clubsTitle">Löydä pikaluisteluseura</h2>
+  <p class="note" data-i18n="clubsIntro">Pikaluistelua harrastetaan ympäri Suomen. Seuran sivuilta löydät harjoitusryhmät ja yhteystiedot.</p>
+  <h3 data-i18n="regS">Etelä-Suomi</h3>
   <ul>
     <li><a href="http://www.luistinkiitajat.fi/" target="_blank" rel="noopener">Helsingin Luistinkiitäjät (HLK) <small>Helsinki</small></a></li>
     <li><a href="http://www.htl.fi/" target="_blank" rel="noopener">Helsingin Työväen Luistelijat (HTL) <small>Helsinki</small></a></li>
     <li><a href="http://katukiitajat.fi/" target="_blank" rel="noopener">Katukiitäjät</a></li>
   </ul>
-  <h3>Länsi-Suomi</h3>
+  <h3 data-i18n="regW">Länsi-Suomi</h3>
   <ul>
     <li><a href="http://www.kuntopirkat.fi" target="_blank" rel="noopener">Kunto-Pirkat</a></li>
     <li><a href="https://www.palkaneenluja-lukko.net/luistelu/" target="_blank" rel="noopener">Pälkäneen Luja-Lukko <small>Pälkäne</small></a></li>
@@ -121,23 +124,24 @@
     <li><a href="https://www.tuto.fi/ringette/uutiset/67151/tutossa-kaynnistyy-pika-ja-rullaluistelutoiminta" target="_blank" rel="noopener">Turun Toverit <small>Turku</small></a></li>
     <li><a href="https://www.valkeakoskenhaka.fi/luistelu/" target="_blank" rel="noopener">Valkeakosken Haka <small>Valkeakoski</small></a></li>
   </ul>
-  <h3>Keski-Suomi</h3>
+  <h3 data-i18n="regC">Keski-Suomi</h3>
   <ul>
     <li><a href="https://www.kensu.fi/luistelu/" target="_blank" rel="noopener">Kensu <small>Jyväskylä</small></a></li>
   </ul>
-  <h3>Itä-Suomi</h3>
+  <h3 data-i18n="regE">Itä-Suomi</h3>
   <ul>
     <li><a href="https://www.kuls.fi/pikaluistelu/" target="_blank" rel="noopener">Kuopion Luisteluseura (KuLS) <small>Kuopio</small></a></li>
     <li><a href="https://www.mikkelinluistelijat.fi/pikaluistelu/" target="_blank" rel="noopener">Mikkelin Luistelijat <small>Mikkeli</small></a></li>
     <li><span>Tainionkosken Tähti</span></li>
   </ul>
-  <h3>Pohjois-Suomi</h3>
+  <h3 data-i18n="regN">Pohjois-Suomi</h3>
   <ul>
     <li><a href="https://www.ouluntarmo.fi/pika-ja-rullaluistelu" target="_blank" rel="noopener">Oulun Tarmo <small>Oulu</small></a></li>
   </ul>
-  <p class="note">Seuralista: <a href="https://www.luisteluliitto.fi/seurat/alueet-ja-yhteystiedot/" target="_blank" rel="noopener">Suomen Luisteluliitto, alueet ja yhteystiedot</a></p>
+  <p class="note"><span data-i18n="clubsSource">Seuralista:</span> <a href="https://www.luisteluliitto.fi/seurat/alueet-ja-yhteystiedot/" target="_blank" rel="noopener" data-i18n="clubsSourceLink">Suomen Luisteluliitto, alueet ja yhteystiedot</a></p>
 </section>
 </main>
+<script src="i18n.js"></script>
 <script src="config.js"></script>
 <script src="leaderboard.js"></script>
 <script src="game.js"></script>

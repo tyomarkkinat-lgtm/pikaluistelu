@@ -6,10 +6,10 @@ const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
 const W = 720, H = 320, HZ = 112;  // luistelijanäkymän koko ja horisontti
 // Alle minuutin ajat sekunteina (34,12 s), pidemmät minuutteina ja sekunteina (1.41,87)
 const format = t => {
-  const cs = Math.round(Math.max(0, t) * 100);
-  if (cs < 6000) return (cs / 100).toFixed(2).replace('.', ',') + ' s';
+  const cs = Math.round(Math.max(0, t) * 100), dec = tr('decimal');
+  if (cs < 6000) return (cs / 100).toFixed(2).replace('.', dec) + ' s';
   const m = Math.floor(cs / 6000), r = cs % 6000;
-  return m + '.' + String(Math.floor(r / 100)).padStart(2, '0') + ',' + String(r % 100).padStart(2, '0');
+  return m + tr('minSep') + String(Math.floor(r / 100)).padStart(2, '0') + dec + String(r % 100).padStart(2, '0');
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -34,8 +34,8 @@ const facts = [
 let factIndex = Math.floor(Math.random() * facts.length);
 function fact() {
   const [line, src, url] = facts[factIndex], el = $('source');
-  $('fact').textContent = line;
-  el.textContent = 'Lähde: ' + src;
+  $('fact').textContent = LANG === 'en' ? FACTS_EN[factIndex] : line;
+  el.textContent = tr('source', { s: src });
   if (url) { el.href = url; el.target = '_blank'; el.rel = 'noopener'; } else el.removeAttribute('href');
 }
 // Fakta vaihtuu itsestään lähtöruudussa ja tuloksen jälkeen
@@ -50,8 +50,8 @@ const RECORDS = {
 function wrModel(goal, rec) { const tau = goal === 500 ? 3.5 : 4, V = goal / (rec.t - tau * (1 - Math.exp(-rec.t / tau))); return { tau, V }; }
 function wrDist(goal, rec, t) { const { tau, V } = wrModel(goal, rec); return Math.min(goal, V * (t - tau * (1 - Math.exp(-t / tau)))); }
 function wrTimeAt(goal, rec, d) { let a = 0, b = rec.t; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; wrDist(goal, rec, m) < d ? a = m : b = m; } return (a + b) / 2; }
-const fmtDiff = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2).replace('.', ',') + ' s';
-const fmtRec = t => t >= 60 ? Math.floor(t / 60) + '.' + (t % 60).toFixed(2).padStart(5, '0').replace('.', ',') : t.toFixed(2).replace('.', ',');
+const fmtDiff = d => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2).replace('.', tr('decimal')) + ' s';
+const fmtRec = t => format(t).replace(' s', '');
 let gameRec = null, gameRecReq = 0, gameRecReady = false;   // ready = ladattu onnistuneesti tälle matkalle
 async function loadGameRecord() {
   if (!Board.online) { gameRec = null; paintGameRecord(); return; }
@@ -70,13 +70,13 @@ function paintGameRecord() {
   const box = $('gamerec'), line = $('gamewr'), dist = goal === 500 ? '500 m' : '1 500 m';
   box.replaceChildren(); box.classList.toggle('empty', !gameRec);
   const small = document.createElement('small'), b = document.createElement('b'), span = document.createElement('span');
-  small.textContent = 'PELIN ME · ' + dist;
+  small.textContent = tr('gameWr', { d: dist });
   if (gameRec) {
     b.textContent = format(gameRec.time);
-    span.textContent = gameRec.name + ' · ' + new Date(gameRec.at).toLocaleDateString('fi-FI');
-    line.textContent = `Pelin ME ${format(gameRec.time)} · ${gameRec.name}`; line.hidden = false;
+    span.textContent = gameRec.name + ' · ' + new Date(gameRec.at).toLocaleDateString(tr('locale'));
+    line.textContent = tr('gameWrLine', { t: format(gameRec.time), who: gameRec.name }); line.hidden = false;
   } else {
-    b.textContent = Board.online ? 'Ei vielä aikaa. Luistele ensimmäinen pelin ME!' : 'Yhteinen kärkilista ei ole käytössä.';
+    b.textContent = Board.online ? tr('gameWrNone') : tr('gameWrOff');
     line.hidden = true;
   }
   box.append(small, b, span);
@@ -99,21 +99,21 @@ function ghostDist(t) {                 // haamun matka hetkellä t, tai null jo
   if (ghost.who === 'game') return gameRec && gameRec.samples && gameRec.goal === goal ? Math.min(goal, sampleDistAt(gameRec.samples, t)) : null;
   return wrDist(goal, RECORDS[goal].men, t);
 }
-const ghostLabel = () => ghost.who === 'own' ? 'OMA ENNÄTYS' : ghost.who === 'game' ? 'PELIN ME' : 'ISU ME';
+const ghostLabel = () => tr(ghost.who === 'own' ? 'tagOwn' : ghost.who === 'game' ? 'tagGame' : 'tagIsu');
 function paintGhostOpt() {
   $('ghoston').checked = ghost.on; $('ghostwho').value = ghost.who; $('ghostwho').disabled = !ghost.on;
   const missing = ghost.on && ghostDist(0) === null;
-  $('ghostinfo').textContent = !ghost.on ? 'Haamu luistelee ulkoradalla valitsemasi ajon tahtia.'
-    : missing ? (ghost.who === 'own' ? 'Omaa ennätystä ei vielä ole tällä matkalla. Luistele ensin yksi kisa.' : 'Pelin ME:tä ei vielä ole tällä matkalla.')
-    : 'Haamu luistelee ulkoradalla ' + { own: 'oman ennätyksesi', game: 'pelin ME:n', isu: 'ISU:n miesten ME:n' }[ghost.who] + ' tahtia.';
+  $('ghostinfo').textContent = !ghost.on ? tr('ghostOff')
+    : missing ? tr(ghost.who === 'own' ? 'ghostNoOwn' : 'ghostNoGame')
+    : tr('ghostOn', { who: ghost.who });
 }
 $('ghoston').onchange = e => { ghost.on = e.target.checked; store.set('pikaluistelu-ghost', ghost.on ? '1' : '0'); paintGhostOpt(); render(performance.now()); };
 $('ghostwho').onchange = e => { ghost.who = e.target.value; store.set('pikaluistelu-ghostwho', ghost.who); paintGhostOpt(); render(performance.now()); };
 
 function renderRecords() {
   const r = RECORDS[goal], row = (k, label) => `<li><span>${label}</span><b>${fmtRec(r[k].t)}</b><small>${r[k].who} (${r[k].c}) ${r[k].y}</small></li>`;
-  $('recordlist').innerHTML = row('men', 'Miehet') + row('women', 'Naiset');
-  $('rectitle').textContent = 'Maailmanennätykset · ' + (goal === 500 ? '500 m' : '1 500 m');
+  $('recordlist').innerHTML = row('men', tr('men')) + row('women', tr('women'));
+  $('rectitle').textContent = tr('recTitle', { d: tr('dist', goal) });
 }
 $('next').onclick = () => { factIndex = (factIndex + 1) % facts.length; fact(); };
 
@@ -153,7 +153,7 @@ const Sound = {
 const buzz = p => { try { if (!Sound.muted) navigator.vibrate?.(p); } catch {} };
 function paintMute() {
   $('mute').setAttribute('aria-pressed', Sound.muted);
-  $('mute').setAttribute('aria-label', Sound.muted ? 'Äänet pois, laita päälle' : 'Mykistä äänet');
+  $('mute').setAttribute('aria-label', tr(Sound.muted ? 'unmute' : 'mute'));
   $('waves').toggleAttribute('hidden', Sound.muted);
   $('cross').toggleAttribute('hidden', !Sound.muted);
 }
@@ -189,17 +189,13 @@ let samples = [0], best = null, bell = false, cam = 0;
 let splitMarks = [], splits = [];
 let msg = '', msgUntil = 0, statusText = '';
 let repeats = 0, repeatRun = 0, coach = null;   // saman jalan painallukset ja ohjausvihje
-const sideName = s => s === 'left' ? 'Vasenta' : 'Oikeaa';   // partitiivi: "paina Vasenta"
+const sideName = s => tr(s === 'left' ? 'sideL' : 'sideR');   // suomeksi partitiivi: "paina Vasenta"
 const other = s => s === 'left' ? 'right' : 'left';
 let result = null;
 
 const say = (t, ms = 700) => { msg = t; msgUntil = performance.now() + ms; };
 function setStatus(t) { if (t !== statusText) { statusText = t; $('status').textContent = t; } }
 
-const INSTR = {
-  500: 'Lähtölaukaus tulee satunnaisella viiveellä, joten älä ennakoi. Luistelija potkaisee vain, kun painat vuorotellen Vasen ja Oikea. Sama painike kahdesti peräkkäin ei vie eteenpäin, ja vauhti hiipuu. Seuraavaksi painettava painike hehkuu. Kaarteissa tasainen rytmi kantaa, ja liian kova tahti vie voimat ennen maalia. Näppäimistöllä toimivat nuolinäppäimet.',
-  1500: 'Paina vuorotellen Vasen ja Oikea palkin tahdissa, kun palkki on vaalealla alueella ja muuttuu vihreäksi. Harmaa palkki tarkoittaa liian aikaista potkua, oranssi myöhästynyttä. Sama painike kahdesti peräkkäin ei vie eteenpäin. Tiheämpi rytmi kuluttaa voimia. Säästä viimeiseen kierrokseen.'
-};
 
 function select(n) {
   goal = n;
@@ -229,8 +225,8 @@ function reset() {
   $('short').disabled = $('long').disabled = false;
   $('start').hidden = false; $('stop').hidden = true;
   $('rhythm').hidden = goal === 500;
-  $('instructions').textContent = INSTR[goal];
-  setStatus('Valitse matka ja siirry lähtöviivalle.');
+  $('instructions').textContent = tr(goal === 500 ? 'instr500' : 'instr1500');
+  setStatus(tr('stIdle'));
   $('record').textContent = best ? format(best.time) : '·';
   render(performance.now());
 }
@@ -251,7 +247,7 @@ function start() {
 function toMarks(now) {
   phase = 'marks'; phaseEnd = now + 1300;
   lastSide = ''; lastKick = 0; reaction = null;
-  setStatus('Paikoillenne');
+  setStatus(tr('stMarks'));
   Sound.tone(520, .09, .04);
 }
 
@@ -261,7 +257,7 @@ function falseStart(now) {
   buzz([60, 40, 60]);
   if (falseStarts >= 2) { finish(null, true); return; }
   phase = 'false'; phaseEnd = now + 1900;
-  setStatus('Väärä lähtö! Toisesta väärästä lähdöstä seuraa hylkäys.');
+  setStatus(tr('stFalse'));
 }
 
 function kick(side) {
@@ -272,13 +268,13 @@ function kick(side) {
     repeats++; repeatRun++;
     const next = other(side), long = repeatRun > 1;
     coach = { kind: 'wrong', side: next, until: now + (long ? 2400 : 1200),
-      text: long ? `Painoit ${sideName(side)} ${repeatRun + 1} kertaa. Vuorottele: vasen, oikea. Paina nyt ${sideName(next)}.`
-                 : `Sama jalka kahdesti ei potkaise. Paina nyt ${sideName(next)}.` };
+      text: long ? tr('coachRepeat', { s: sideName(side), n: repeatRun + 1, next: sideName(next) })
+                 : tr('coachWrong', { next: sideName(next) }) };
     const b = $(side); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 350);
     Sound.tone(150, .14, .05, 'square'); buzz(40);
     return;
   }
-  if (coach && coach.kind === 'wrong') coach = { kind: 'ok', side: null, until: now + 800, text: 'Hyvä. Jatka vuorotellen.' };
+  if (coach && coach.kind === 'wrong') coach = { kind: 'ok', side: null, until: now + 800, text: tr('coachOk') };
   else if (coach && coach.kind !== 'ok') coach = null;
   repeatRun = 0;
   if (reaction === null) {
@@ -295,16 +291,16 @@ function kick(side) {
     if (curve && gap !== null && avgGap) {
       const steady = Math.max(0, 1 - Math.abs(gap - avgGap) / avgGap * 1.6);
       gain *= .6 + .4 * steady;
-      if (steady < .45) say('Tasaisempi rytmi kaarteessa');
+      if (steady < .45) say(tr('curveRhythm'));
     }
-    if (hasty && energy < 40) say('Liian kova tahti vie voimat');
+    if (hasty && energy < 40) say(tr('tooHasty'));
     speed = Math.min(17.2, speed + gain);
   } else {
     const early = gap !== null && gap < .48;
     const quality = gap === null ? 1 : Math.max(.2, 1 - (gap < .59 ? (.59 - gap) * 2.2 : (gap - .59) * 1.5));   // myöhästyminen maksaa vähemmän kuin kiirehtiminen
     energy = clamp(energy + (early ? -1.9 : gap > .65 ? .7 : -.16), 0, 100);
     speed = Math.min(energy < 10 ? 11 : early ? 18.2 : 16.8, speed + (early ? 1.9 : 2.0 * quality));   // loppukiri sallii hieman kovemman vauhdin
-    say(early ? 'Kiri kuluttaa voimia' : gap > .85 ? 'Lyhennä liukua' : 'Hyvä potku', 600);
+    say(tr(early ? 'kiri' : gap > .85 ? 'glide' : 'goodKick'), 600);
   }
   if (gap !== null && gap < .9) avgGap = avgGap ? avgGap * .7 + gap * .3 : gap;
   lastSide = side; lastKick = now; strokes++;
@@ -317,7 +313,7 @@ function kick(side) {
 function tick(now) {
   if (phase === 'marks' && now >= phaseEnd) {
     phase = 'set'; phaseEnd = now + 1100 + Math.random() * 1300;
-    setStatus('Valmiit');
+    setStatus(tr('stSet'));
     Sound.tone(620, .09, .04);
   } else if (phase === 'set' && now >= phaseEnd) {
     phase = 'race'; go = prev = gunFlash = now;
@@ -341,10 +337,10 @@ function tick(now) {
       splits.push(clock - (meters - mark) / Math.max(speed, 1));
       if (mark < goal) {
         const useGame = gameRec && gameRec.samples, ref = useGame ? sampleTimeAt(gameRec.samples, mark) : wrTimeAt(goal, RECORDS[goal].men, mark);
-        Sound.tone(880, .06, .03); say((mark === 100 ? '100 m ' : 'Väliaika ') + format(splits.at(-1)) + (useGame ? ' · pelin ME ' : ' · ME-tahti ') + fmtDiff(splits.at(-1) - ref), 1600);
+        Sound.tone(880, .06, .03); say(tr(mark === 100 ? 'split100' : 'split') + ' ' + format(splits.at(-1)) + ' · ' + tr(useGame ? 'vsGame' : 'vsIsu') + ' ' + fmtDiff(splits.at(-1) - ref), 1600);
       }
     }
-    if (goal === 1500 && !bell && meters >= goal - LAP) { bell = true; Sound.tone(1050, .3, .05); say('Viimeinen kierros!', 1800); }
+    if (goal === 1500 && !bell && meters >= goal - LAP) { bell = true; Sound.tone(1050, .3, .05); say(tr('bell'), 1800); }
     cam += ((inCurve(fracAt(meters)) ? 1 : 0) - cam) * Math.min(1, dt * 2.5);
     if (meters >= goal) {
       const t = clock - (meters - goal) / Math.max(speed, 1);
@@ -353,14 +349,14 @@ function tick(now) {
     const idle = now - (lastKick || go), limit = goal === 500 ? 650 : 1100;
     if (coach && coach.until && now > coach.until) coach = null;
     if (!coach || !coach.until) {
-      if (reaction === null && idle > 1200) coach = { kind: 'start', side: null, text: 'Lähde liikkeelle: paina Vasenta tai Oikeaa.' };
-      else if (reaction !== null && idle > limit) coach = { kind: 'stall', side: other(lastSide), text: `Vauhti hiipuu. Paina ${sideName(other(lastSide))}, sitten ${sideName(lastSide)}.` };
+      if (reaction === null && idle > 1200) coach = { kind: 'start', side: null, text: tr('coachStart') };
+      else if (reaction !== null && idle > limit) coach = { kind: 'stall', side: other(lastSide), text: tr('coachStall', { next: sideName(other(lastSide)), s: sideName(lastSide) }) };
       else coach = null;
     }
     if (coach) setStatus(coach.text);
     else if (now < msgUntil) setStatus(msg);
-    else if (now - gunFlash < 900) setStatus('Matkaan!');
-    else setStatus(cam > .5 && goal === 500 ? 'Kaarre: pidä rytmi tasaisena' : meters >= goal - LAP ? 'Viimeinen kierros' : 'Kierroksia jäljellä ' + Math.ceil((goal - meters) / LAP));
+    else if (now - gunFlash < 900) setStatus(tr('stGo'));
+    else setStatus(cam > .5 && goal === 500 ? tr('stCurve') : meters >= goal - LAP ? tr('stLastLap') : tr('stLapsLeft', { n: Math.ceil((goal - meters) / LAP) }));
   }
   render(now);
   if (phase !== 'done' && phase !== 'idle') frame = requestAnimationFrame(tick);
@@ -371,7 +367,7 @@ function finish(t, dq) {
   cancelAnimationFrame(frame);
   document.body.classList.remove('racing');
   $('result').append($('factcard')); $('factcard').hidden = false;
-  $('start').hidden = false; $('start').textContent = 'Luistele uudelleen';
+  $('start').hidden = false; $('start').textContent = tr('again');
   $('stop').hidden = true;
   $('short').disabled = $('long').disabled = false;
   $('shareinfo').textContent = ''; $('submitinfo').textContent = '';
@@ -381,10 +377,10 @@ function finish(t, dq) {
   if (dq) {
     result = null;
     $('result').classList.remove('newwr'); $('wrline').textContent = '';
-    $('finish').textContent = 'Hylätty: kaksi väärää lähtöä';
-    item('Vinkki', 'Odota laukausta');
+    $('finish').textContent = tr('dqTitle');
+    item(tr('tip'), tr('tipWait'));
     $('submit').hidden = true; $('share').hidden = $('card').hidden = true;
-    setStatus('Hylätty');
+    setStatus(tr('stDq'));
   } else {
     clock = t;
     const improved = !best || t < best.time;
@@ -398,27 +394,27 @@ function finish(t, dq) {
     const beatGame = Board.online && gameRecReady && (!gameRec || (gameRec.goal === goal && t < gameRec.time));
     result.beatGame = beatGame; result.samples = samples.slice();
     $('result').classList.toggle('newwr', beatGame);
-    $('finish').textContent = beatGame ? 'Uusi pelin maailmanennätys! ' + format(t) : (improved ? 'Oma ennätys! ' : 'Maalissa ') + format(t);
-    const isu = beatM ? `Alitit ISU:n miesten ME:n ${fmtRec(R.men.t)} (${R.men.who}).`
-      : beatW ? `Alitit ISU:n naisten ME:n ${fmtRec(R.women.t)} (${R.women.who}). Miesten ME:hen ${fmtDiff(t - R.men.t)}.`
-      : `ISU:n ME:hin: miehet ${fmtDiff(t - R.men.t)}, naiset ${fmtDiff(t - R.women.t)}`;
-    const game = beatGame ? (gameRec ? `Edellinen pelin ME oli ${format(gameRec.time)} (${gameRec.name}). Lähetä aikasi, niin ennätys kirjataan nimiisi.` : 'Lähetä aikasi, niin ennätys kirjataan nimiisi.')
-      : gameRec ? `Pelin ME:hen ${fmtDiff(t - gameRec.time)} (${gameRec.name})` : '';
+    $('finish').textContent = tr(beatGame ? 'newGameWr' : improved ? 'newPb' : 'finished') + format(t);
+    const isu = beatM ? tr('beatIsuM', { t: fmtRec(R.men.t), who: R.men.who })
+      : beatW ? tr('beatIsuW', { t: fmtRec(R.women.t), who: R.women.who, d: fmtDiff(t - R.men.t) })
+      : tr('toIsu', { m: fmtDiff(t - R.men.t), w: fmtDiff(t - R.women.t) });
+    const game = beatGame ? (gameRec ? tr('prevGameWr', { t: format(gameRec.time), who: gameRec.name }) : '') + tr('sendToClaim')
+      : gameRec ? tr('toGameWr', { d: fmtDiff(t - gameRec.time), who: gameRec.name }) : '';
     $('wrline').textContent = [game, isu].filter(Boolean).join('\n');
     if (beatGame) { [523, 659, 784, 1047].forEach((hz, i) => setTimeout(() => Sound.tone(hz, .3, .06, 'triangle'), 300 + i * 140)); }
-    item('Reaktioaika', format(reaction ?? 0));
-    if (goal === 500) item('100 m väliaika', format(splits[0]));
-    if (laps.length) item(goal === 500 ? 'Kierrosaika' : 'Paras kierros', format(Math.min(...laps)));
-    if (goal === 1500 && laps.length) item('Viimeinen kierros', format(laps.at(-1)));
-    item('Huippunopeus', Math.round(topSpeed * 3.6) + ' km/h');
-    item('Potkuja', String(strokes));
-    if (repeats) item('Saman jalan painalluksia', String(repeats));
-    if (repeats >= 5) item('Vinkki', 'Peukalot vuorotellen: vasen, oikea');
-    if (prevBest && !improved) item('Ennätys', format(prevBest));
+    item(tr('rReaction'), format(reaction ?? 0));
+    if (goal === 500) item(tr('r100'), format(splits[0]));
+    if (laps.length) item(tr(goal === 500 ? 'rLap' : 'rBestLap'), format(Math.min(...laps)));
+    if (goal === 1500 && laps.length) item(tr('rLastLap'), format(laps.at(-1)));
+    item(tr('rTop'), Math.round(topSpeed * 3.6) + ' km/h');
+    item(tr('rKicks'), String(strokes));
+    if (repeats) item(tr('rRepeats'), String(repeats));
+    if (repeats >= 5) item(tr('tip'), tr('tipThumbs'));
+    if (prevBest && !improved) item(tr('rPb'), format(prevBest));
     $('submit').hidden = !Board.online; $('share').hidden = $('card').hidden = false;
     $('submit').querySelector('button').disabled = false;
     $('name').value = store.get('terakiri-name') || '';
-    setStatus('Maalissa · ' + goal + ' m');
+    setStatus(tr('stDone', { d: goal === 500 ? '500' : tr('dist', 1500).replace(' m', '') }));
     Sound.finish(); buzz([20, 60, 20]);
   }
   $('record').textContent = best ? format(best.time) : '·';
@@ -467,8 +463,8 @@ let themeName = store.get('terakiri-theme') || autoTheme();
 let T = THEMES[themeName];
 function paintTheme() {
   T = THEMES[themeName];
-  $('tod').textContent = themeName === 'day' ? 'Päivä' : 'Ilta';
-  $('tod').setAttribute('aria-label', 'Valaistus: ' + (themeName === 'day' ? 'päivä' : 'ilta') + '. Vaihda.');
+  $('tod').textContent = tr(themeName === 'day' ? 'day' : 'night');
+  $('tod').setAttribute('aria-label', tr('todAria', { v: tr(themeName === 'day' ? 'dayLc' : 'nightLc') }));
 }
 $('tod').onclick = () => { themeName = themeName === 'day' ? 'night' : 'day'; store.set('terakiri-theme', themeName); paintTheme(); render(performance.now()); };
 
@@ -906,34 +902,34 @@ function drawHud(now) {
     sc.fillStyle = 'rgba(3,8,13,.45)'; sc.fillRect(0, 0, W, H);
     sc.fillStyle = phase === 'false' ? '#ff8a6a' : '#ffffff';
     sc.font = 'italic 900 54px Barlow, Arial, sans-serif';
-    sc.fillText(phase === 'marks' ? 'PAIKOILLENNE' : phase === 'set' ? 'VALMIIT' : 'VÄÄRÄ LÄHTÖ', 360, 120);
+    sc.fillText(tr(phase === 'marks' ? 'hudMarks' : phase === 'set' ? 'hudSet' : 'hudFalse'), 360, 120);
   }
   const f = gunFlash ? 1 - (now - gunFlash) / 260 : 0;
   if (f > 0 && phase === 'race') { sc.fillStyle = `rgba(255,255,255,${.6 * f})`; sc.fillRect(0, 0, W, H); }
   if (phase === 'race' && cam > .5) {
     sc.globalAlpha = Math.min(1, (cam - .5) * 3);
     sc.fillStyle = '#e8602c'; sc.beginPath(); sc.roundRect(16, 14, 108, 30, 8); sc.fill();
-    sc.fillStyle = '#fff'; sc.font = '800 17px Barlow, Arial, sans-serif'; sc.fillText('KAARRE', 70, 30);
+    sc.fillStyle = '#fff'; sc.font = '800 17px Barlow, Arial, sans-serif'; sc.fillText(tr('hudCurve'), 70, 30);
     sc.globalAlpha = 1;
   }
   if (phase === 'marks' || phase === 'set') {
     sc.fillStyle = 'rgba(255,255,255,.85)'; sc.font = '700 20px Barlow, Arial, sans-serif';
-    sc.fillText('Muista: vasen, oikea, vasen, oikea', 360, 172);
+    sc.fillText(tr('hudRemember'), 360, 172);
   }
   if (phase === 'race' && coach) {
     const pulse = coach.kind === 'ok' ? 1 : .88 + .12 * Math.sin(now / 90), wrong = coach.kind === 'wrong';
-    const label = coach.kind === 'ok' ? '✓  JATKA VUOROTELLEN' : coach.side ? (coach.side === 'left' ? '◀  NYT VASEN' : 'NYT OIKEA  ▶') : '◀  VASEN TAI OIKEA  ▶';
+    const label = tr(coach.kind === 'ok' ? 'hudOk' : coach.side ? (coach.side === 'left' ? 'hudNowL' : 'hudNowR') : 'hudEither');
     sc.font = 'italic 900 30px Barlow, Arial, sans-serif';
     const w = sc.measureText(label).width + 40, x = coach.side === 'left' ? 200 : coach.side === 'right' ? 520 : 360;
     sc.globalAlpha = pulse;
     sc.fillStyle = wrong ? '#d8411d' : coach.kind === 'ok' ? '#1f8a5a' : '#0b2433'; sc.beginPath(); sc.roundRect(x - w / 2, 58, w, 46, 12); sc.fill();
     sc.fillStyle = '#fff'; sc.fillText(label, x, 82);
     sc.globalAlpha = 1;
-    if (wrong) { sc.font = '700 16px Barlow, Arial, sans-serif'; const t = 'Sama jalka kahdesti ei potkaise', tw = sc.measureText(t).width + 20; sc.fillStyle = 'rgba(6,20,31,.8)'; sc.beginPath(); sc.roundRect(x - tw / 2, 108, tw, 24, 8); sc.fill(); sc.fillStyle = '#fff'; sc.fillText(t, x, 121); }
+    if (wrong) { sc.font = '700 16px Barlow, Arial, sans-serif'; const t = tr('hudSame'), tw = sc.measureText(t).width + 20; sc.fillStyle = 'rgba(6,20,31,.8)'; sc.beginPath(); sc.roundRect(x - tw / 2, 108, tw, 24, 8); sc.fill(); sc.fillStyle = '#fff'; sc.fillText(t, x, 121); }
   }
   const hg = phase === 'race' ? ghostDist(clock) : null;
   if (hg !== null) {
-    const gap = hg - meters, txt = Math.abs(gap) < 1 ? 'Haamu rinnalla' : gap > 0 ? `Haamu ${Math.round(gap)} m edellä` : `Haamu ${Math.round(-gap)} m takana`;
+    const gap = hg - meters, txt = Math.abs(gap) < 1 ? tr('ghostBeside') : tr(gap > 0 ? 'ghostAhead' : 'ghostBehind', { n: Math.round(Math.abs(gap)) });
     sc.font = '700 16px Barlow, Arial, sans-serif'; const w = sc.measureText(txt).width + 20;
     sc.fillStyle = 'rgba(6,20,31,.72)'; sc.beginPath(); sc.roundRect(16, H - 40, w, 26, 8); sc.fill();
     sc.fillStyle = gap > 0 ? '#f2c230' : '#7fe0a8'; sc.textAlign = 'left'; sc.fillText(txt, 26, H - 27); sc.textAlign = 'center';
@@ -969,7 +965,7 @@ function drawRink() {
   for (let i = 0; i < 160; i++) { const f = i / 160; if (inCurve(f) && i % 3 === 0) { const [x, y] = pointAt(f, 63); rk.beginPath(); rk.arc(x, y, 2.4, 0, 7); rk.fill(); } }
   rk.textAlign = 'center';
   rk.fillStyle = '#e9eef2'; rk.font = 'italic 800 38px Barlow, Arial, sans-serif'; rk.fillText('VIITANIEMI', 420, 152);
-  rk.fillStyle = '#8fa6b2'; rk.font = '600 16px Barlow, Arial, sans-serif'; rk.fillText('JYVÄSKYLÄ  ·  333⅓ M', 420, 178);
+  rk.fillStyle = '#8fa6b2'; rk.font = '600 16px Barlow, Arial, sans-serif'; rk.fillText(tr('mapCity'), 420, 178);
   // Lähtö- ja maaliviiva
   const across = (f, draw) => { const a = pointAt(f, 59), b = pointAt(f, 135); draw(a, b); };
   across(startF, (a, b) => { rk.strokeStyle = 'rgba(255,255,255,.7)'; rk.lineWidth = 3; rk.beginPath(); rk.moveTo(...a); rk.lineTo(...b); rk.stroke(); });
@@ -978,7 +974,7 @@ function drawRink() {
     rk.setLineDash([6, 6]); rk.strokeStyle = '#111'; rk.beginPath(); rk.moveTo(...a); rk.lineTo(...b); rk.stroke(); rk.setLineDash([]);
   });
   rk.fillStyle = '#e9eef2'; rk.font = '700 13px Barlow, Arial, sans-serif';
-  const [mx, my] = pointAt(FIN_F, 150); rk.fillText('MAALI', mx, my - 4);
+  const [mx, my] = pointAt(FIN_F, 150); rk.fillText(tr('mapFinish'), mx, my - 4);
   // Ennätyshaamu ulkoradalla
   const gd = (phase === 'race' || phase === 'done') ? ghostDist(clock) : null;
   if (gd !== null) {                                    // valittu haamu ulkoradalla
@@ -986,7 +982,7 @@ function drawRink() {
     rk.fillStyle = '#f2c230'; rk.strokeStyle = '#06141f'; rk.lineWidth = 2;
     rk.beginPath(); rk.arc(gx, gy, 7, 0, 7); rk.fill(); rk.stroke();
     rk.fillStyle = '#f2c230'; rk.font = '800 12px Barlow, Arial, sans-serif'; rk.textAlign = 'center';
-    rk.fillText('HAAMU', gx, gy + (gy < 150 ? -12 : 22));
+    rk.fillText(tr('mapGhost'), gx, gy + (gy < 150 ? -12 : 22));
   }
   // Pelaaja sisäradalla ja jälki
   for (let k = 8; k >= 1; k--) {
@@ -1023,53 +1019,53 @@ function boardRow(name, ms, me) {
 }
 function renderLocal(note, highlight) {
   const list = Board.local(goal).slice(0, 5);
-  $('boardtitle').textContent = 'Omat parhaat · ' + (goal === 500 ? '500 m' : '1 500 m');
-  $('boardnote').textContent = note || (list.length ? 'Ajat tallentuvat vain tälle laitteelle.' : 'Ei vielä aikoja. Luistele ensimmäinen!');
-  $('boardlist').replaceChildren(...list.map(r => boardRow(new Date(r.at).toLocaleDateString('fi-FI'), r.ms, r.ms === highlight)));
+  $('boardtitle').textContent = tr('boardOwn', { d: tr('dist', goal) });
+  $('boardnote').textContent = note || tr(list.length ? 'boardLocal' : 'boardLocalEmpty');
+  $('boardlist').replaceChildren(...list.map(r => boardRow(new Date(r.at).toLocaleDateString(tr('locale')), r.ms, r.ms === highlight)));
 }
 async function renderBoard(highlight) {
   if (!Board.online) { renderLocal('', highlight); return; }
   const req = ++boardReq, me = store.get('terakiri-name');
-  $('boardtitle').textContent = 'Kärkilista · ' + (goal === 500 ? '500 m' : '1 500 m');
-  $('boardnote').textContent = 'Ladataan…';
+  $('boardtitle').textContent = tr('boardTitle', { d: tr('dist', goal) });
+  $('boardnote').textContent = tr('boardLoading');
   try {
     const rows = await Board.top(goal);
     if (req !== boardReq) return;
-    $('boardnote').textContent = rows.length ? 'Jokaisen pelaajan paras aika.' : 'Lista on vielä tyhjä. Ole ensimmäinen!';
+    $('boardnote').textContent = tr(rows.length ? 'boardNote' : 'boardEmpty');
     $('boardlist').replaceChildren(...rows.map(r => boardRow(r.name, r.time_ms, r.name === me && r.time_ms === highlight)));
   } catch {
-    if (req === boardReq) renderLocal('Kärkilista ei nyt vastaa. Alla omat aikasi tältä laitteelta.', highlight);
+    if (req === boardReq) renderLocal(tr('boardDown'), highlight);
   }
 }
 $('submit').onsubmit = async e => {
   e.preventDefault();
   if (!result) return;
   const name = $('name').value.trim(), btn = $('submit').querySelector('button');
-  if (!Board.validName(name)) { $('submitinfo').textContent = 'Nimimerkissä 2–16 merkkiä: kirjaimia, numeroita, väli, piste tai viiva.'; return; }
-  btn.disabled = true; $('submitinfo').textContent = 'Lähetetään…';
+  if (!Board.validName(name)) { $('submitinfo').textContent = tr('nameBad'); return; }
+  btn.disabled = true; $('submitinfo').textContent = tr('sending');
   try {
     const ms = Math.round(result.time * 1000);
     await Board.submit(result.goal, ms, name, result.samples);
     store.set('terakiri-name', name);
-    $('submitinfo').textContent = result.beatGame ? 'Uusi pelin ME on kirjattu nimiisi!' : 'Aika on listalla.';
+    $('submitinfo').textContent = tr(result.beatGame ? 'sentWr' : 'sent');
     renderBoard(ms); loadGameRecord();
   } catch {
-    btn.disabled = false; $('submitinfo').textContent = 'Lähetys ei onnistunut. Yritä hetken päästä uudelleen.';
+    btn.disabled = false; $('submitinfo').textContent = tr('sendFail');
   }
 };
 
 /* ---------- Jakaminen ja tuloskortti ---------- */
 $('share').onclick = async () => {
   if (!result) return;
-  const text = `Luistelin Pikaluistelu-pelissä ${result.goal === 500 ? '500 m' : '1 500 m'} aikaan ${format(result.time)}. Pystytkö parempaan?`;
-  const url = new URL(location.href); url.search = ''; url.searchParams.set('matka', result.goal);
+  const text = tr('shareText', { d: tr('dist', result.goal), t: format(result.time) });
+  const url = new URL(location.href); url.search = ''; url.searchParams.set('matka', result.goal); url.searchParams.set('lang', LANG);
   try {
     if (navigator.share) await navigator.share({ text, url: url.href });
-    else { await navigator.clipboard.writeText(text + ' ' + url.href); $('shareinfo').textContent = 'Haaste kopioitu leikepöydälle.'; }
+    else { await navigator.clipboard.writeText(text + ' ' + url.href); $('shareinfo').textContent = tr('copied'); }
   } catch (err) { if (err.name !== 'AbortError') $('shareinfo').textContent = text + ' ' + url.href; }
 };
 
-const posterImg = new Image(); posterImg.src = 'assets/poster.webp';
+const posterImg = new Image(); posterImg.src = tr('poster');
 function makeCard() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d');
@@ -1080,11 +1076,11 @@ function makeCard() {
   x.fillStyle = g; x.fillRect(0, 700, 1080, 650);
   x.textAlign = 'left'; x.fillStyle = '#dceaf2';
   x.font = '700 44px Barlow, Arial, sans-serif';
-  x.fillText((result.goal === 500 ? '500 m sprintti' : '1 500 m rytmikisa') + (result.improved ? ' · Oma ennätys' : ''), 72, 1020);
+  x.fillText(tr(result.goal === 500 ? 'card500' : 'card1500') + (result.improved ? tr('cardPb') : ''), 72, 1020);
   x.fillStyle = '#ffffff'; x.font = 'italic 900 190px Barlow, Arial, sans-serif';
   x.fillText(format(result.time), 60, 1190);
   x.fillStyle = '#8fa6b2'; x.font = '600 36px Barlow, Arial, sans-serif';
-  x.fillText('Reaktio ' + format(result.reaction ?? 0) + '  ·  Pikaluistelu', 72, 1265);
+  x.fillText(tr('cardReaction', { t: format(result.reaction ?? 0) }), 72, 1265);
   return c;
 }
 $('card').onclick = () => {
@@ -1092,11 +1088,11 @@ $('card').onclick = () => {
   makeCard().toBlob(async blob => {
     const file = new File([blob], `pikaluistelu-${result.goal}m.png`, { type: 'image/png' });
     try {
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: 'Pikaluistelu' }); return; }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: tr('title') }); return; }
     } catch (err) { if (err.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $('shareinfo').textContent = 'Tuloskortti ladattu.';
+    $('shareinfo').textContent = tr('cardSaved');
   }, 'image/png');
 };
 
@@ -1114,13 +1110,24 @@ document.addEventListener('keydown', e => {
   if (side && phase !== 'idle' && phase !== 'done') { e.preventDefault(); if (!e.repeat) kick(side); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && ['race', 'marks', 'set', 'false'].includes(phase)) { reset(); setStatus('Kisa keskeytyi. Voit aloittaa uudelleen.'); }
+  if (document.hidden && ['race', 'marks', 'set', 'false'].includes(phase)) { reset(); setStatus(tr('stPaused')); }
 });
 $('start').onclick = start;
 $('stop').onclick = reset;
 $('short').onclick = () => select(500);
 $('long').onclick = () => select(1500);
 
+// Kielen vaihto: ei kesken kisan
+$('lang').onclick = () => {
+  if (['race', 'marks', 'set', 'false'].includes(phase)) return;
+  LANG = LANG === 'fi' ? 'en' : 'fi';
+  store.set('pikaluistelu-lang', LANG);
+  const u = new URL(location.href); u.searchParams.set('lang', LANG); history.replaceState(null, '', u);
+  applyStatic(); posterImg.src = tr('poster');
+  paintMute(); paintTheme(); fact();
+  select(goal);
+};
+applyStatic();
 ghost.on = store.get('pikaluistelu-ghost') === '1';
 ghost.who = store.get('pikaluistelu-ghostwho') || 'own';
 paintMute();
