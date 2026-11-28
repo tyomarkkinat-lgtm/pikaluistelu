@@ -1,4 +1,4 @@
--- Kensun Teräkiri: seuran tulostaulu
+-- Teräkiri: yhteinen tulostaulu
 -- Aja Supabasen SQL Editorissa kerran. Täytä sen jälkeen config.js.
 
 create table if not exists public.scores (

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06141f">
-<title>KENSU | Teräkiri</title>
-<meta name="description" content="Kensun Teräkiri: luistele 500 tai 1 500 metriä Viitaniemen radalla ja haasta seuran ennätykset.">
-<meta property="og:title" content="Kensun Teräkiri">
-<meta property="og:description" content="Luistele Viitaniemen radalla ja haasta seuran ennätykset.">
+<title>Teräkiri</title>
+<meta name="description" content="Teräkiri: pikaluistelupeli. Luistele 500 tai 1 500 metriä yöllisellä ulkoradalla ja haasta oma ennätyksesi.">
+<meta property="og:title" content="Teräkiri">
+<meta property="og:description" content="Pikaluistelupeli: 500 m sprintti ja 1 500 m rytmikisa yöllisellä ulkoradalla.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
@@ -16,14 +16,14 @@
 <body>
 <main>
 <header class="top">
-  <a href="https://kensu.fi/"><img alt="Kensu" width="65" height="56" src="assets/kensu-logo.webp"></a>
-  <span>Jyväskylä · Pikaluistelu</span>
+  <b class="brand">TERÄKIRI</b>
+  <span>Pikaluistelupeli</span>
   <button id="mute" class="icon" aria-pressed="false" aria-label="Mykistä äänet" title="Äänet">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden/></svg>
   </button>
 </header>
 
-<h1 class="poster"><img src="assets/poster.webp" alt="Kensun Teräkiri. Pikaluistelija kaartaa valaistulla ulkoradalla."></h1>
+<h1 class="poster"><img src="assets/poster.webp" alt="Teräkiri. Pikaluistelija kaartaa valaistulla ulkoradalla."></h1>
 <nav aria-label="Kilpailumatka">
   <button id="short" aria-pressed="true">500 m sprintti</button>
   <button id="long" aria-pressed="false">1 500 m rytmikisa</button>
@@ -52,7 +52,7 @@
   <h2 id="finish"></h2>
   <ul id="summary" class="summary"></ul>
   <form id="submit" class="submit" hidden>
-    <label for="name">Lisää aikasi Kensun listalle</label>
+    <label for="name">Lisää aikasi kärkilistalle</label>
     <div class="row"><input id="name" name="name" maxlength="16" autocomplete="nickname" placeholder="Nimimerkki" required><button class="primary" type="submit">Lähetä</button></div>
     <small>Käytä nimimerkkiä, älä koko nimeäsi.</small>
     <small id="submitinfo" role="status"></small>
@@ -60,19 +60,17 @@
   <div class="actions">
     <button id="share">Haasta kaveri</button>
     <button id="card">Tuloskortti</button>
-    <a class="cta" href="https://kensu.fi/pikaluistelu/">Kokeile jäällä Kensussa</a>
   </div>
   <small id="shareinfo" role="status"></small>
 </section>
 
 <section class="board" aria-labelledby="boardtitle">
-  <h2 id="boardtitle">Kensun kärki</h2>
+  <h2 id="boardtitle">Kärkilista</h2>
   <p id="boardnote" class="note"></p>
   <ol id="boardlist"></ol>
 </section>
 
 <div class="card" id="factcard"><h2>Jäätieto</h2><p id="fact"></p><a id="source"></a> · <button id="next">Seuraava fakta</button></div>
-<div class="card"><h2>Luistellaan Viitaniemessä</h2><p>Kensun starttiryhmä on tarkoitettu 6–11-vuotiaille luistelukoululaisille. Seuralta voi lainata pikaluistimia kokeiluun. Ryhmiä löytyy myös aikuisille.</p><a href="https://kensu.fi/pikaluistelu/">Katso Kensun ryhmät ja ilmoittautuminen</a></div>
 </main>
 <script src="config.js"></script>
 <script src="leaderboard.js"></script>

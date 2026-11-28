@@ -1,6 +1,6 @@
 :root{
   --night:#06141f;--navy:#0b2433;--ink:#102d39;--ice:#eef4f7;--line:#2d4f9e;
-  --cone:#e8602c;--purple:#4c377a;--purple-hi:#6a4fa8;--lilac:#ddd9f3;--muted:#8fa6b2;
+  --cone:#e8602c;--purple:#c63d17;--purple-hi:#f0502a;--lilac:#dceaf2;--muted:#8fa6b2;
   --radius:14px;
 }
 *{box-sizing:border-box}
@@ -12,7 +12,7 @@ a{color:#15586a;font-weight:700}
 
 /* Yläpalkki */
 .top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--radius);padding:6px 10px;box-shadow:0 1px 0 #dfe5ee}
-.top img{display:block;object-fit:contain}
+.brand{font:italic 900 24px/1 Barlow,'Arial Black',Arial,sans-serif;letter-spacing:-.5px;color:#d9461f;padding:8px 2px}
 .top span{flex:1;font-weight:600;color:#36515d}
 .icon{min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border-radius:50%}
 
@@ -29,7 +29,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 button:disabled{cursor:default;opacity:.6}
 .primary,nav button[aria-pressed=true]{background:var(--purple);border-color:var(--purple);color:#fff}
 nav button[aria-pressed=false]{background:#16293a;border-color:#2a4256;color:#d7e3ea}
-.cta{display:inline-flex;align-items:center;text-decoration:none;background:var(--lilac);border-color:var(--lilac);color:#282347}
+.cta{display:inline-flex;align-items:center;text-decoration:none;background:var(--lilac);border-color:var(--lilac);color:#102d39}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 
 /* Kilpailunäkymä */
@@ -46,7 +46,7 @@ canvas{display:block;width:100%;border-radius:10px}
 .bar{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .bar span{min-width:68px}
 .meter{position:relative;flex:1;height:8px;background:#1c3446;border-radius:8px;overflow:hidden}
-.meter i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,#8c6fd6,var(--lilac));border-radius:8px;transition:width .08s linear}
+.meter i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,#4fa6d3,var(--lilac));border-radius:8px;transition:width .08s linear}
 .meter i.low{background:linear-gradient(90deg,#c2412b,var(--cone))}
 .beat em{position:absolute;top:0;bottom:0;left:81%;width:19%;background:#ffffff26;border-left:2px solid #fff8}
 .beat i{transition:none}
@@ -62,7 +62,7 @@ body.racing .poster,body.racing nav,body.racing #instructions,body.racing .board
 .summary{list-style:none;padding:0;margin:6px 0 4px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-variant-numeric:tabular-nums}
 .summary li{display:flex;flex-direction:column;font-size:18px;font-weight:700}
 .summary li small{font-size:12px;font-weight:600;color:#5d7380}
-.submit{display:flex;flex-direction:column;gap:6px;margin:12px 0 2px;padding:12px;background:#f3f1fb;border-radius:10px}
+.submit{display:flex;flex-direction:column;gap:6px;margin:12px 0 2px;padding:12px;background:#eef5f9;border-radius:10px}
 .submit label{font-weight:700}
 .submit .row{display:flex;gap:8px}
 .submit input{flex:1;min-width:0;min-height:44px;border:1px solid #c5cfdb;border-radius:10px;padding:8px 12px;font:inherit}
@@ -77,7 +77,7 @@ body.racing .poster,body.racing nav,body.racing #instructions,body.racing .board
 .board li::before{content:counter(r);width:22px;font-weight:800;color:var(--purple)}
 .board li span{flex:1}
 .board li b{font-weight:700}
-.board li.me{background:#f3f1fb;border-radius:6px}
+.board li.me{background:#fdeee8;border-radius:6px}
 
 /* Kortit */
 .card{border-top:1px solid #d7dee6;padding:12px 2px}

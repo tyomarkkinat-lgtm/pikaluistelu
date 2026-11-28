@@ -1,6 +1,16 @@
-# Kensun Teräkiri
+# Teräkiri
 
-Selainpeli Jyväskylän Kensun pikaluistelulle. Pelaaja luistelee Viitaniemen 333⅓ metrin radalla vastapäivään, sisäradalla. Oma ennätys kulkee ulkoradalla haamuna.
+Pikaluistelupeli selaimessa. Pelaaja luistelee yöllisellä 333⅓ metrin ulkoradalla vastapäivään, sisäradalla. Oma ennätys kulkee ulkoradalla haamuna.
+
+## Ympäristö
+
+Luistelijanäkymä on piirretty perspektiiviin metreinä. Kaikki radan kohteet ovat kiinteillä paikoillaan, joten ne lähestyvät ja ohittuvat vauhdin mukaan:
+- valotolpat valokeiloineen ja heijastuksineen märässä jäässä
+- laidat, mainoslaudat, lumivalli ja luistinjäljet
+- kaarteiden kartiot vain siellä, missä rata oikeasti kaartaa
+- harjoittelevat luistelijat ulkoradalla, joista yhdellä on heijastinliivi
+
+Kaarre näkyy jo ennen kuin luistelija on siinä. Taustapanoraama (puuraja, katsomo, kerrostalot, näkötorni ja kaupungin kajo) kääntyy kaarteessa. Tolppien valot heittävät luistelijasta varjot, ja ilmassa leijailee lunta.
 
 ## Matkat
 
@@ -27,7 +37,7 @@ config.js             tulostaulun osoite ja avain
 supabase.sql          tietokannan taulu, säännöt ja näkymä
 sw.js                 offline-välimuisti (PWA)
 manifest.webmanifest  asennettavan sovelluksen tiedot
-assets/               logo, juliste ja sovelluskuvakkeet
+assets/               juliste ja sovelluskuvakkeet
 ```
 
 Peli ei tarvitse riippuvuuksia eikä build-vaihetta. Paikallisesti sen saa käyntiin näin:
@@ -38,17 +48,17 @@ python3 -m http.server
 
 ## Julkaisu GitHub Pagesiin
 
-1. Luo GitHubiin tyhjä repo, esim. `kensu-terakiri`.
-2. `git remote add origin https://github.com/<käyttäjä>/kensu-terakiri.git && git push -u origin main`
+1. Luo GitHubiin tyhjä repo, esim. `terakiri`.
+2. `git remote add origin https://github.com/<käyttäjä>/terakiri.git && git push -u origin main`
 3. Valitse Settings → Pages → Deploy from a branch → `main` / root.
 
-Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/kensu-terakiri/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
+Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/terakiri/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
 
 Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
 
 ## Tulostaulu
 
-Ilman asetuksia peli näyttää pelaajan viisi parasta aikaa tältä laitteelta. Seuran yhteinen lista otetaan käyttöön näin:
+Ilman asetuksia peli näyttää pelaajan viisi parasta aikaa tältä laitteelta. Yhteinen kärkilista otetaan käyttöön näin:
 
 1. Luo projekti osoitteessa supabase.com. Ilmaistaso riittää.
 2. Avaa SQL Editor ja aja `supabase.sql`.
@@ -60,4 +70,4 @@ Lista näyttää jokaisen nimimerkin parhaan ajan. Lomake ohjeistaa käyttämä�
 
 ## Historia
 
-Siirretty omaan repoon `roivo-peli`-reposta (kansio `kensu/`, commit `fb094fb`).
+Siirretty omaan repoon `roivo-peli`-reposta (kansio `kensu/`, commit `fb094fb`). Alun perin tehty Kensulle, nyt itsenäinen peli ilman seuran tunnuksia.

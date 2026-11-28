@@ -1,11 +1,11 @@
 'use strict';
 // Tulostaulu: Supabase, jos config.js on täytetty. Muuten vain laitteen omat ajat.
 const Board = (() => {
-  const cfg = window.KENSU_CONFIG || {};
+  const cfg = window.TERAKIRI_CONFIG || {};
   const online = Boolean(cfg.supabaseUrl && cfg.supabaseKey);
   const base = online ? cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1' : '';
   const headers = { apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey, 'Content-Type': 'application/json' };
-  const key = d => 'kensu-v2-history-' + d;
+  const key = d => 'terakiri-v2-history-' + d;
   const NAME = /^[\p{L}\p{N} _.-]{2,16}$/u;
 
   function local(d) {

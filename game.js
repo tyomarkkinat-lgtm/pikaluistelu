@@ -1,5 +1,5 @@
 'use strict';
-/* Kensun Teräkiri – pelilogiikka ja piirto */
+/* Teräkiri – pelilogiikka ja piirto */
 
 const $ = id => document.getElementById(id);
 const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
@@ -8,7 +8,7 @@ const format = t => t.toFixed(2).replace('.', ',') + ' s';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Jäätiedot ---------- */
-const club = 'https://kensu.fi/pikaluistelu/', tracks = 'https://www.luisteluliitto.fi/pikaluistelu/radat/';
+const tracks = 'https://www.luisteluliitto.fi/pikaluistelu/radat/';
 const rules = 'https://www.isu-skating.com/en/news/speed-skating-rules-explained/', lanes = 'https://www.isu-skating.com/en/speed-skating/news/explained-why-speed-skaters-switch-lanes/';
 const facts = [
   ['Joukkuekilpailussa (team pursuit) aika otetaan, kun joukkueen kolmas luistelija ylittää maaliviivan.', rules],
@@ -18,15 +18,14 @@ const facts = [
   ['Kansainvälisissä kisoissa ajanotto tallentaa sekunnin tuhannesosat. Niillä voidaan ratkaista sijoitus, jos sadasosat ovat samat.', rules],
   ['Viitaniemen tekojääradan kierros on 333⅓ metriä.', tracks],
   ['Viitaniemen radalla 1 500 metriin mahtuu neljä täyttä kierrosta ja yksi puolikas.', tracks],
-  ['Seinäjoen jääurheilukeskuksen pikaluistelurata on 400 metriä pitkä.', tracks],
-  ['Kensun juniorit harjoittelevat ympäri vuoden. Halukkaat voivat osallistua myös seuran omiin kilpailuihin.', club]
+  ['Seinäjoen jääurheilukeskuksen pikaluistelurata on 400 metriä pitkä.', tracks]
 ];
 let factIndex = Math.floor(Math.random() * facts.length);
 function fact() {
   const [line, url] = facts[factIndex];
   $('fact').textContent = line;
   $('source').href = url;
-  $('source').textContent = url === club ? 'Kensu' : url === tracks ? 'Suomen Luisteluliitto' : 'Kansainvälinen luisteluliitto (ISU)';
+  $('source').textContent = url === tracks ? 'Suomen Luisteluliitto' : 'Kansainvälinen luisteluliitto (ISU)';
 }
 $('next').onclick = () => { factIndex = (factIndex + 1) % facts.length; fact(); };
 
@@ -37,7 +36,7 @@ const store = {
 };
 const Sound = {
   ctx: null,
-  muted: store.get('kensu-muted') === '1',
+  muted: store.get('terakiri-muted') === '1',
   init() {
     try { this.ctx ??= new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume?.().catch(() => {}); } catch {}
   },
@@ -70,7 +69,7 @@ function paintMute() {
   $('waves').toggleAttribute('hidden', Sound.muted);
   $('cross').toggleAttribute('hidden', !Sound.muted);
 }
-$('mute').onclick = () => { Sound.muted = !Sound.muted; store.set('kensu-muted', Sound.muted ? '1' : '0'); paintMute(); };
+$('mute').onclick = () => { Sound.muted = !Sound.muted; store.set('terakiri-muted', Sound.muted ? '1' : '0'); paintMute(); };
 
 /* ---------- Rata ---------- */
 // Kartta 840×300. Suorat 430 px, kaarteiden säde vaihtelee radan mukaan. Luistellaan vastapäivään.
@@ -117,7 +116,7 @@ function select(n) {
   $('short').setAttribute('aria-pressed', n === 500);
   $('long').setAttribute('aria-pressed', n === 1500);
   best = null;
-  try { const b = JSON.parse(store.get('kensu-v2-' + n)); if (b && Number.isFinite(b.time) && Array.isArray(b.samples)) best = b; } catch {}
+  try { const b = JSON.parse(store.get('terakiri-v2-' + n)); if (b && Number.isFinite(b.time) && Array.isArray(b.samples)) best = b; } catch {}
   reset();
   renderBoard();
 }
@@ -126,7 +125,7 @@ function reset() {
   cancelAnimationFrame(frame);
   document.body.classList.remove('racing');
   $('pregame').append($('factcard')); $('factcard').hidden = false;
-  phase = 'idle'; meters = speed = clock = lastKick = avgGap = topSpeed = strokes = 0;
+  phase = 'idle'; meters = speed = clock = lastKick = avgGap = topSpeed = strokes = yaw = 0;
   energy = 100; lastSide = ''; reaction = null; bell = false; cam = 0; falseStarts = 0;
   samples = [0]; trails = []; splits = []; msg = '';
   splitMarks = [100];
@@ -222,7 +221,9 @@ function tick(now) {
     const dt = clamp((now - prev) / 1000, 0, .1);
     prev = now; clock = (now - go) / 1000;
     const drag = goal === 500 ? .72 : .22;
+    const before = meters;
     meters += speed * (1 - Math.exp(-drag * dt)) / drag;
+    if (inCurve(fracAt(meters))) yaw += (meters - before) / R_CURVE;
     speed *= Math.exp(-drag * dt);
     topSpeed = Math.max(topSpeed, speed);
     while (samples.length <= Math.floor(clock * 5)) samples.push(Math.min(goal, meters));
@@ -267,7 +268,7 @@ function finish(t, dq) {
     clock = t;
     const improved = !best || t < best.time;
     const prevBest = best?.time;
-    if (improved) { best = { time: t, samples }; store.set('kensu-v2-' + goal, JSON.stringify(best)); }
+    if (improved) { best = { time: t, samples }; store.set('terakiri-v2-' + goal, JSON.stringify(best)); }
     Board.addLocal(goal, Math.round(t * 1000));
     const laps = [];   // täydet kierrokset maaliviivalta maaliviivalle
     for (let i = 2; i < splits.length; i++) if (Math.abs(splitMarks[i] - splitMarks[i - 1] - LAP) < 1) laps.push(splits[i] - splits[i - 1]);
@@ -282,7 +283,7 @@ function finish(t, dq) {
     if (prevBest && !improved) item('Ennätys', format(prevBest));
     $('submit').hidden = !Board.online; $('share').hidden = $('card').hidden = false;
     $('submit').querySelector('button').disabled = false;
-    $('name').value = store.get('kensu-name') || '';
+    $('name').value = store.get('terakiri-name') || '';
     setStatus('Maalissa · ' + goal + ' m');
     Sound.finish(); buzz([20, 60, 20]);
   }
@@ -293,97 +294,198 @@ function finish(t, dq) {
   renderBoard(result && Math.round(result.time * 1000));
 }
 
-/* ---------- Luistelijanäkymä ---------- */
+/* ---------- Luistelijanäkymä: yöllinen ulkorata 3D-perspektiivissä ---------- */
 const sc = $('athlete').getContext('2d');
-const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(7);
-const TREES = Array.from({ length: 70 }, (_, i) => ({ x: i * 11 - 20 + rnd() * 8, h: 16 + rnd() * 30, w: 7 + rnd() * 6, birch: rnd() < .3 }));
-const POLES = [{ x: 70, top: 8 }, { x: 205, top: 30 }, { x: 300, top: 52 }, { x: 560, top: 40 }, { x: 690, top: 14 }];
+const F = 330, CAMH = 1.5, SKZ = 3.2, R_CURVE = 22;   // polttoväli, kameran korkeus (m), luistelijan etäisyys, kaarresäde
+const PAN_W = Math.round(2 * Math.PI * F);           // 360° taustapanoraama
+const ZS = Array.from({ length: 50 }, (_, i) => 2.4 * Math.pow(1.125, i));
+const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(11);
+const PANO = {
+  trees: Array.from({ length: 230 }, (_, i) => ({ x: i * (PAN_W / 230) + rnd() * 7, h: 14 + rnd() * 34 + (rnd() < .1 ? 14 : 0), w: 6 + rnd() * 6, birch: rnd() < .28 })),
+  stars: Array.from({ length: 60 }, () => ({ x: rnd() * PAN_W, y: rnd() * (HZ - 50), a: .2 + rnd() * .5 })),
+  blocks: [{ x: 1180, w: 70, h: 58 }, { x: 1268, w: 46, h: 44 }, { x: 1720, w: 80, h: 50 }],
+  windows: Array.from({ length: 90 }, () => rnd())
+};
+const POLE_GAP = 46, CONE_GAP = 4, MARK_GAP = 2.3;
+const TRAINEES = [
+  { x: 4.3, base: 24, v: 9.4, ph: 0, suit: '#14161c' },
+  { x: 3.6, base: 58, v: 10.6, ph: 1.4, suit: '#151b26' },
+  { x: 4.8, base: 104, v: 8.7, ph: .5, suit: '#d9df4e' },     // heijastinliivi
+  { x: 3.9, base: 165, v: 10.1, ph: 2.2, suit: '#1a2030' },
+  { x: 4.4, base: 250, v: 9.8, ph: 1.1, suit: '#121418' }
+];
+let yaw = 0, lastFrame = 0;
+const OFF = new Float32Array(781);
+const flakes = Array.from({ length: 46 }, () => ({ x: rnd() * W, y: HZ + rnd() * (H - HZ) - 60, d: .4 + rnd() * .8 }));
 
-const VY = HZ - 70;                   // pakopiste horisontin takana, jotta viivat eivät kohtaa näkyvissä
-function lane(bx, cpShift) {           // radan viiva pakopisteestä kuvan alareunaan
-  const vx = 360 - cam * 120;
-  return { vx, cx: (bx + vx) / 2 - cam * cpShift, bx };
+// Radan kaarevuus edessä: luistelija näkee kaarteen ennen kuin on siinä.
+function buildBend() {
+  let th = 0, off = 0; const s0 = meters - SKZ;
+  for (let k = 0; k <= 780; k++) { OFF[k] = off; if (inCurve(fracAt(s0 + k))) th = Math.min(th + 1 / R_CURVE, 1.3); off += Math.sin(th); }
 }
-function lanePt(l, t) {               // t = 0 horisontissa, 1 alareunassa
-  const t0 = (HZ - VY) / (H - VY), u0 = t0 + (1 - t0) * t, u = 1 - u0;
-  return [u * u * l.vx + 2 * u * u0 * l.cx + u0 * u0 * l.bx, u * u * VY + 2 * u * u0 * ((VY + H) / 2) + u0 * u0 * H];
+function bendAt(z) { if (z <= 0) return 0; const k = Math.min(779, z | 0), t = z - k; return OFF[k] + (OFF[k + 1] - OFF[k]) * t; }
+function proj(x, z, h = 0) { return [360 + F * (x - bendAt(z)) / z, HZ + F * (CAMH - h) / z]; }
+function worldPath(x, h = 0, back = false) {
+  const zs = back ? [...ZS].reverse() : ZS;
+  zs.forEach((z, i) => { const [a, b] = proj(x, z, h); (i || back) ? sc.lineTo(a, b) : sc.moveTo(a, b); });
 }
-function strokeLane(l, color, width) {
-  sc.beginPath(); sc.moveTo(l.vx, VY); sc.quadraticCurveTo(l.cx, (VY + H) / 2, l.bx, H);
-  sc.strokeStyle = color; sc.lineWidth = width; sc.stroke();
+function band(x1, h1, x2, h2, fill) { sc.beginPath(); worldPath(x1, h1); worldPath(x2, h2, true); sc.closePath(); sc.fillStyle = fill; sc.fill(); }
+function wline(x, color, width, dash) { sc.beginPath(); worldPath(x); sc.setLineDash(dash || []); sc.strokeStyle = color; sc.lineWidth = width; sc.stroke(); sc.setLineDash([]); }
+const zOf = s => s - meters + SKZ;     // ratapaikka → etäisyys kamerasta
+
+function panorama(draw) {             // taustaelementti toistuu 360° panoraamassa
+  const off = ((-yaw * F) % PAN_W + PAN_W) % PAN_W;
+  return x => { const sx = ((x + off) % PAN_W + PAN_W) % PAN_W; if (sx < W + 80) draw(sx); if (sx - PAN_W > -80) draw(sx - PAN_W); };
+}
+
+function drawBackdrop() {
+  const sky = sc.createLinearGradient(0, 0, 0, HZ);
+  sky.addColorStop(0, '#010307'); sky.addColorStop(.7, '#07111b'); sky.addColorStop(1, '#122230');
+  sc.fillStyle = sky; sc.fillRect(0, 0, W, HZ + 1);
+  for (const s of PANO.stars) panorama(x => { sc.fillStyle = `rgba(220,232,255,${s.a})`; sc.fillRect(x, s.y, 1.4, 1.4); })(s.x);
+  // Kaupungin kajo ja kerrostalot
+  panorama(x => {
+    const g = sc.createRadialGradient(x, HZ, 0, x, HZ, 260);
+    g.addColorStop(0, 'rgba(255,150,80,.22)'); g.addColorStop(1, 'rgba(255,150,80,0)');
+    sc.fillStyle = g; sc.fillRect(x - 260, HZ - 120, 520, 120);
+  })(1350);
+  PANO.blocks.forEach((b, bi) => panorama(x => {
+    sc.fillStyle = '#0a1017'; sc.fillRect(x, HZ - 8 - b.h, b.w, b.h);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
+      if (PANO.windows[(bi * 30 + r * 5 + c) % 90] < .55) continue;
+      sc.fillStyle = 'rgba(255,214,150,.75)'; sc.fillRect(x + 6 + c * (b.w - 12) / 5, HZ - b.h + r * (b.h - 14) / 6, 4, 4);
+    }
+  })(b.x));
+  panorama(x => {                      // näkötorni mäen päällä
+    sc.fillStyle = '#0a1017'; sc.fillRect(x - 3, HZ - 92, 6, 84); sc.fillRect(x - 9, HZ - 100, 18, 10);
+    sc.fillStyle = '#ff3b2f'; sc.beginPath(); sc.arc(x, HZ - 104, 2, 0, 7); sc.fill();
+  })(1530);
+  // Puuraja
+  for (const t of PANO.trees) panorama(x => {
+    if (t.birch) { sc.fillStyle = 'rgba(150,160,168,.55)'; sc.fillRect(x, HZ - 8 - t.h, 1.6, t.h); return; }
+    sc.fillStyle = '#050c0b';
+    sc.beginPath(); sc.moveTo(x - t.w, HZ - 5); sc.lineTo(x, HZ - 6 - t.h); sc.lineTo(x + t.w, HZ - 5); sc.fill();
+  })(t.x);
+  // Katsomo ja huoltorakennus
+  panorama(x => {
+    sc.fillStyle = '#1c1714'; sc.fillRect(x, HZ - 30, 200, 26);
+    sc.fillStyle = '#d4c0a6'; sc.beginPath(); sc.moveTo(x - 6, HZ - 30); sc.lineTo(x + 206, HZ - 30); sc.lineTo(x + 186, HZ - 46); sc.lineTo(x + 8, HZ - 48); sc.fill();
+    sc.fillStyle = 'rgba(255,220,170,.8)'; for (let i = 0; i < 6; i++) sc.fillRect(x + 20 + i * 30, HZ - 22, 10, 6);
+    sc.fillStyle = '#c8552e'; sc.fillRect(x + 150, HZ - 20, 9, 9);
+  })(60);
+}
+
+function drawGround() {
+  const ice = sc.createLinearGradient(0, HZ, 0, H);
+  ice.addColorStop(0, '#6f7f8b'); ice.addColorStop(.25, '#b8c6cf'); ice.addColorStop(1, '#eef3f6');
+  sc.fillStyle = ice; sc.fillRect(0, HZ, W, H - HZ);
+  band(9.4, 0, 400, 0, '#0d1a23');                         // ulkopuolinen maa
+  band(-5, 0, -400, 0, '#c6d2da');           // sisäkenttä, lumi
+  band(-5, 0, -5.6, .3, '#dfe7ec');                       // lumivalli
+  band(9, 0, 9, 1, '#1d2b36');                              // laidat
+  band(9, 1, 9.35, 1, '#2c3d4a');
+  // Oranssit mainoslaidat, kiinteät radan suhteen
+  const s0 = meters - SKZ;
+  for (let s = Math.ceil(s0 / 7) * 7; s < s0 + 140; s += 7) {
+    const z = zOf(s); if (z < 2.4) continue;
+    const a = proj(9, z, .15), b = proj(9, z + 3.2, .15), c = proj(9, z + 3.2, .85), d = proj(9, z, .85);
+    sc.fillStyle = (s / 7) % 3 === 0 ? '#e0e6ea' : '#d3562c';
+    sc.beginPath(); sc.moveTo(...a); sc.lineTo(...b); sc.lineTo(...c); sc.lineTo(...d); sc.fill();
+  }
+  // Luistinjäljet jäässä
+  for (let s = Math.ceil(s0 / MARK_GAP) * MARK_GAP; s < s0 + 70; s += MARK_GAP) {
+    const z = zOf(s); if (z < 2.6) continue;
+    const lx = ((Math.sin(s * 12.9898) * 43758.5453) % 1) * 7 - 1.5;
+    const [x1, y1] = proj(lx, z), [x2, y2] = proj(lx + .25, z + 1.1);
+    sc.strokeStyle = `rgba(105,125,140,${clamp(.55 - z / 90, .05, .45)})`; sc.lineWidth = clamp(9 / z, .6, 2.5);
+    sc.beginPath(); sc.moveTo(x1, y1); sc.lineTo(x2, y2); sc.stroke();
+  }
+  // Ratamerkinnät
+  wline(-2, 'rgba(36,70,150,.95)', 3);
+  wline(2, 'rgba(36,70,150,.85)', 3, [10, 9]);
+  wline(6.2, 'rgba(36,70,150,.75)', 3);
+}
+
+function lampPoles() {
+  const s0 = meters - SKZ, list = [];
+  for (let s = Math.ceil(s0 / POLE_GAP) * POLE_GAP; s < s0 + 420; s += POLE_GAP) {
+    const z = zOf(s); if (z < 1.2) continue;
+    list.push({ z, x: Math.round(s / POLE_GAP) % 2 ? 12.5 : -10 });
+  }
+  return list.sort((a, b) => b.z - a.z);
+}
+function drawPoles(poles) {
+  // Heijastukset märässä jäässä
+  for (const p of poles) {
+    const [bx, by] = proj(p.x, p.z), [, my] = proj(p.x, p.z, -15), w = clamp(F * 1.6 / p.z, 3, 60);
+    const g = sc.createLinearGradient(0, by, 0, Math.min(H, my));
+    g.addColorStop(0, 'rgba(255,250,235,.55)'); g.addColorStop(1, 'rgba(255,250,235,0)');
+    sc.fillStyle = g; sc.beginPath(); sc.ellipse(bx, (by + Math.min(H, my)) / 2, w / 2, Math.max(2, (Math.min(H, my) - by) / 2), 0, 0, 7); sc.fill();
+  }
+  for (const p of poles) {
+    const [bx, by] = proj(p.x, p.z), [tx, ty] = proj(p.x, p.z, 15);
+    // Valokeila
+    const [lx1, ly1] = proj(p.x - 6, p.z), [lx2] = proj(p.x + 6, p.z);
+    const cone = sc.createLinearGradient(0, ty, 0, ly1);
+    cone.addColorStop(0, 'rgba(255,246,222,.13)'); cone.addColorStop(1, 'rgba(255,246,222,0)');
+    sc.fillStyle = cone; sc.beginPath(); sc.moveTo(tx - 2, ty); sc.lineTo(tx + 2, ty); sc.lineTo(lx2, ly1); sc.lineTo(lx1, ly1); sc.fill();
+    sc.strokeStyle = '#26303a'; sc.lineWidth = clamp(F * .28 / p.z, .8, 9);
+    sc.beginPath(); sc.moveTo(bx, by); sc.lineTo(tx, ty); sc.stroke();
+    const r = clamp(F * 9 / p.z, 10, 150), glow = sc.createRadialGradient(tx, ty, 0, tx, ty, r);
+    glow.addColorStop(0, 'rgba(255,253,244,.95)'); glow.addColorStop(.08, 'rgba(255,248,228,.5)'); glow.addColorStop(1, 'rgba(255,240,210,0)');
+    sc.fillStyle = glow; sc.fillRect(tx - r, ty - r, 2 * r, 2 * r);
+    sc.fillStyle = '#fffef8'; sc.beginPath(); sc.arc(tx, ty, clamp(F * .45 / p.z, 1.5, 9), 0, 7); sc.fill();
+  }
+}
+
+function drawCones() {
+  const s0 = meters - SKZ;
+  for (let s = Math.ceil((s0 + 60) / CONE_GAP) * CONE_GAP; s > s0; s -= CONE_GAP) {
+    const z = zOf(s); if (z < 2.4 || !inCurve(fracAt(s))) continue;
+    const [x, y] = proj(-2, z), k = F / z, hw = .16 * k, hh = .42 * k;
+    sc.fillStyle = 'rgba(10,20,30,.18)'; sc.beginPath(); sc.ellipse(x + hw * .6, y, hw * 1.4, hw * .35, 0, 0, 7); sc.fill();
+    sc.fillStyle = '#ea5a26'; sc.beginPath(); sc.moveTo(x - hw, y); sc.lineTo(x - hw * .2, y - hh); sc.lineTo(x + hw * .2, y - hh); sc.lineTo(x + hw, y); sc.fill();
+    sc.fillStyle = '#f5f5f5'; sc.fillRect(x - hw * .55, y - hh * .62, hw * 1.1, hh * .16);
+  }
+}
+
+function drawTrainees(now) {
+  const t = phase === 'race' || phase === 'done' ? clock : 0;
+  const list = TRAINEES.map(p => ({ ...p, z: zOf(p.base + p.v * t) })).filter(p => p.z > 3.4 && p.z < 220).sort((a, b) => b.z - a.z);
+  for (const p of list) {
+    const [fx, fy] = proj(p.x, p.z), k = F / p.z, swing = Math.sin(now / 1000 * 2 * Math.PI * .85 + p.ph);
+    const lw = Math.max(1, .15 * k), hip = [fx, fy - .72 * k];
+    sc.fillStyle = 'rgba(10,20,30,.22)'; sc.beginPath(); sc.ellipse(fx, fy, .5 * k, .08 * k, 0, 0, 7); sc.fill();
+    limb([hip, [fx + Math.sign(swing) * (.15 + .45 * Math.abs(swing)) * k, fy]], '#0f1116', lw);
+    limb([hip, [fx - Math.sign(swing) * .1 * k, fy]], '#0f1116', lw);
+    sc.fillStyle = p.suit; sc.beginPath(); sc.ellipse(fx, fy - .92 * k, .28 * k, .24 * k, 0, 0, 7); sc.fill();
+    sc.fillStyle = '#0c0d11'; sc.beginPath(); sc.arc(fx, fy - 1.16 * k, .12 * k, 0, 7); sc.fill();
+  }
+}
+
+function drawSnow(dt) {
+  const v = Math.max(speed, phase === 'race' ? 2 : .6);
+  sc.fillStyle = 'rgba(255,255,255,.8)';
+  for (const f of flakes) {
+    f.x += ((f.x - 360) * v * .04 * f.d + Math.sin(f.y * .05) * 6) * dt;
+    f.y += ((f.y - HZ + 30) * v * .04 * f.d + 16 * f.d) * dt;
+    if (f.x < -10 || f.x > W + 10 || f.y > H + 10) { f.x = 360 + (rnd() - .5) * 500; f.y = 20 + rnd() * (HZ + 20); }
+    const s = .6 + f.d * (f.y / H) * 2.4;
+    sc.globalAlpha = .35 + .5 * f.d; sc.fillRect(f.x, f.y, s, s);
+  }
+  sc.globalAlpha = 1;
 }
 
 function drawScene(now) {
-  const shift = -cam * 70;            // maisema liukuu kaarteessa
-  // Taivas
-  const sky = sc.createLinearGradient(0, 0, 0, HZ);
-  sky.addColorStop(0, '#020509'); sky.addColorStop(1, '#0b1824');
-  sc.fillStyle = sky; sc.fillRect(0, 0, W, HZ + 1);
-
-  sc.save(); sc.translate(shift, 0);
-  // Puuraja: kuuset ja koivut
-  for (const t of TREES) {
-    if (t.birch) { sc.fillStyle = '#4a5560'; sc.fillRect(t.x, HZ - 8 - t.h, 2, t.h); continue; }
-    sc.fillStyle = '#06100d';
-    sc.beginPath(); sc.moveTo(t.x - t.w, HZ - 6); sc.lineTo(t.x, HZ - 6 - t.h); sc.lineTo(t.x + t.w, HZ - 6); sc.fill();
-  }
-  // Katsomo vasemmalla
-  sc.fillStyle = '#2a221f'; sc.fillRect(-80, HZ - 34, 170, 30);
-  sc.fillStyle = '#cdb9a2';
-  sc.beginPath(); sc.moveTo(-80, HZ - 34); sc.lineTo(90, HZ - 34); sc.lineTo(60, HZ - 50); sc.lineTo(-80, HZ - 52); sc.fill();
-  sc.fillStyle = '#c8552e'; sc.fillRect(20, HZ - 28, 8, 8);
-  // Valotolpat
-  for (const p of POLES) {
-    sc.fillStyle = '#29313a'; sc.fillRect(p.x - 1.5, p.top, 3, HZ - p.top);
-    const g = sc.createRadialGradient(p.x, p.top, 0, p.x, p.top, 46);
-    g.addColorStop(0, 'rgba(255,252,240,.85)'); g.addColorStop(.12, 'rgba(255,248,225,.35)'); g.addColorStop(1, 'rgba(255,240,210,0)');
-    sc.fillStyle = g; sc.fillRect(p.x - 46, p.top - 46, 92, 92);
-    sc.fillStyle = '#fffdf6'; sc.beginPath(); sc.arc(p.x, p.top, 4, 0, 7); sc.fill();
-  }
-  sc.restore();
-
-  // Jää
-  const ice = sc.createLinearGradient(0, HZ, 0, H);
-  ice.addColorStop(0, '#8d9ba6'); ice.addColorStop(.35, '#c9d4db'); ice.addColorStop(1, '#eef3f6');
-  sc.fillStyle = ice; sc.fillRect(0, HZ, W, H - HZ);
-  // Valojen heijastukset
-  for (const p of POLES) {
-    const x = p.x + shift, g = sc.createLinearGradient(0, HZ, 0, H);
-    g.addColorStop(0, 'rgba(255,255,245,.55)'); g.addColorStop(1, 'rgba(255,255,245,0)');
-    sc.fillStyle = g; sc.beginPath();
-    sc.moveTo(x - 3, HZ); sc.lineTo(x + 3, HZ); sc.lineTo(x + 22 + (x - 360) * .25, H); sc.lineTo(x - 22 + (x - 360) * .25, H); sc.fill();
-  }
-  // Pallit ja lumivalli horisontissa
-  sc.fillStyle = '#d7dfe4'; sc.fillRect(0, HZ - 6, W, 7);
-  sc.fillStyle = '#c8552e';
-  for (let x = ((shift % 90) + 90) % 90 - 90; x < W; x += 90) sc.fillRect(x, HZ - 5, 26, 4);
-
-  // Radan viivat
-  sc.save(); sc.beginPath(); sc.rect(0, HZ + 1, W, H); sc.clip();
-  const inner = lane(170, 70), mid = lane(470, 70), outer = lane(820, 70), edge = lane(-160, 70);
-  strokeLane(edge, 'rgba(45,79,158,.55)', 2);
-  strokeLane(inner, 'rgba(45,79,158,.9)', 3);
-  strokeLane(mid, 'rgba(45,79,158,.7)', 3);
-  strokeLane(outer, 'rgba(45,79,158,.5)', 2);
-  sc.restore();
-
-  // Jään naarmut kertovat vauhdista
-  for (let j = 0; j < 14; j++) {
-    const t = ((j / 14 + meters / 26) % 1) ** 2, l = lane(120 + (j * 97) % 520, 70);
-    const [x, y] = lanePt(l, t);
-    sc.strokeStyle = `rgba(120,140,155,${.15 + .35 * t})`; sc.lineWidth = 1 + 2 * t;
-    sc.beginPath(); sc.moveTo(x, y); sc.lineTo(x, y + 2 + 14 * t * Math.min(1, speed / 15)); sc.stroke();
-  }
-  // Kaarteen oranssit kartiot sisäreunalla
-  if (cam > .05) {
-    sc.globalAlpha = cam;
-    for (let j = 0; j < 7; j++) {
-      const t = ((j / 7 + meters / 35) % 1) ** 2, [x, y] = lanePt(inner, t), s = 2 + 12 * t;
-      sc.fillStyle = '#e8602c'; sc.beginPath(); sc.moveTo(x - s * .55, y); sc.lineTo(x, y - s * 1.3); sc.lineTo(x + s * .55, y); sc.fill();
-      sc.fillStyle = '#f4f4f4'; sc.fillRect(x - s * .3, y - s * .75, s * .6, s * .18);
-    }
-    sc.globalAlpha = 1;
-  }
+  const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .1) : 0; lastFrame = now;
+  buildBend();
+  drawBackdrop();
+  drawGround();
+  const poles = lampPoles();
+  drawPoles(poles);
+  drawCones();
+  drawTrainees(now);
+  return { dt, poles };
 }
 
 function seg(a, b, color, width) {
@@ -396,19 +498,29 @@ function limb(pts, color, width) {
 }
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-function drawSkater(now) {
+function drawSkater(now, poles) {
   const dir = lastSide === 'left' ? -1 : 1;
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
   const ext = 1 - (1 - raw) ** 2;
   const low = phase === 'set' ? 8 : phase === 'marks' ? 3 : 0;
   const sway = -dir * ext * 16, sup = -dir;
-  const SUIT = '#17131f', PANEL = '#6a4fa8';
+  const SUIT = '#112a4f', DARK = '#0a1a33', STRIPE = '#e8eef5', ACC = '#f0502a';
 
-  // Kufat potkuista jäähän
+  // Varjot lähimmistä valotolpista
+  for (const p of poles) {
+    const dz = SKZ - p.z, dx = 0 - p.x, d = Math.hypot(dx, dz); if (d > 40) continue;
+    const L = clamp(26 / Math.max(4, d) * 1.6, .6, 2.6), a = clamp(.2 - d / 200, .03, .18);
+    const [ex, ey] = proj(dx / d * L, SKZ + dz / d * L);
+    sc.save(); sc.translate(360, 268); sc.rotate(Math.atan2(ey - 268, ex - 360));
+    const len = Math.hypot(ex - 360, ey - 268);
+    sc.fillStyle = `rgba(15,30,45,${a})`; sc.beginPath(); sc.ellipse(len / 2, 0, len / 2 + 14, 9, 0, 0, 7); sc.fill();
+    sc.restore();
+  }
+  // Potkujen jäljet
   for (const m of trails) {
     const age = (now - m.t) / 650; if (age < 0 || age > 1) continue;
     const d = m.side === 'left' ? -1 : 1, x = 360 + d * (40 + 90 * (1 - age * .3));
-    sc.globalAlpha = .8 * (1 - age);
+    sc.globalAlpha = .85 * (1 - age);
     seg([x - d * 30, 266 + age * 18], [x + d * 26, 258 + age * 18], '#ffffff', 3);
     sc.globalAlpha = 1;
   }
@@ -416,9 +528,8 @@ function drawSkater(now) {
   sc.save();
   sc.translate(360, 268);
   sc.rotate(-cam * .2);
-  // Varjo
-  sc.fillStyle = 'rgba(10,25,35,.22)';
-  sc.beginPath(); sc.ellipse(sway * .5, 2, 70 + ext * 30, 7, 0, 0, 7); sc.fill();
+  sc.fillStyle = 'rgba(10,25,35,.28)';
+  sc.beginPath(); sc.ellipse(sway * .5, 2, 62 + ext * 30, 7, 0, 0, 7); sc.fill();
 
   const hipY = -94 + low;
   const legs = [
@@ -427,28 +538,28 @@ function drawSkater(now) {
   ];
   for (const L of legs) {
     limb([L.hip, L.knee], SUIT, 27);
-    limb([L.knee, L.foot], SUIT, 20);
-    limb([[L.hip[0] + L.s * 9, L.hip[1] + 4], [L.knee[0] + L.s * 9, L.knee[1]]], PANEL, 5);
-    // Kenkä ja terä
+    limb([L.knee, L.foot], DARK, 20);
+    limb([[L.hip[0] + L.s * 9, L.hip[1] + 4], [L.knee[0] + L.s * 9, L.knee[1]]], STRIPE, 4);
+    limb([[L.hip[0] - L.s * 7, L.hip[1] + 6], [L.knee[0] - L.s * 6, L.knee[1] - 2]], 'rgba(255,255,255,.08)', 6);
     sc.save(); sc.translate(L.foot[0], L.foot[1]); sc.rotate(L.tilt);
-    sc.fillStyle = '#0b0a10'; sc.beginPath(); sc.roundRect(-9, -4, 18, 16, 4); sc.fill();
-    seg([0, 12], [0, 16], '#cfd8de', 3);
-    sc.fillStyle = 'rgba(255,255,255,.18)'; sc.fillRect(-7, -2, 3, 10);
+    sc.fillStyle = '#07080c'; sc.beginPath(); sc.roundRect(-9, -4, 18, 16, 4); sc.fill();
+    seg([0, 12], [0, 16], '#d7e0e6', 3);
+    sc.fillStyle = 'rgba(255,255,255,.2)'; sc.fillRect(-7, -2, 3, 10);
     sc.restore();
   }
 
-  // Vartalo takaa, kumarassa
   const tilt = dir * ext * .1, bx = sway * 1.05;
   sc.save(); sc.translate(bx, -124 + low); sc.rotate(tilt);
-  const torso = sc.createLinearGradient(-40, 0, 40, 0);
-  torso.addColorStop(0, '#0f0c16'); torso.addColorStop(.5, '#2a2340'); torso.addColorStop(1, '#0f0c16');
+  const torso = sc.createLinearGradient(-36, 0, 36, 0);
+  torso.addColorStop(0, DARK); torso.addColorStop(.45, '#1c4277'); torso.addColorStop(1, DARK);
   sc.fillStyle = torso; sc.beginPath(); sc.ellipse(0, 0, 35, 30, 0, 0, 7); sc.fill();
-  sc.fillStyle = '#4c377a'; sc.beginPath(); sc.ellipse(0, -17, 30, 11, 0, Math.PI, 0); sc.fill();
-  sc.strokeStyle = 'rgba(255,255,255,.12)'; sc.lineWidth = 3;
-  sc.beginPath(); sc.moveTo(0, -24); sc.quadraticCurveTo(-2, 0, 0, 28); sc.stroke();
+  sc.fillStyle = ACC; sc.beginPath(); sc.ellipse(0, -17, 30, 11, 0, Math.PI, 0); sc.fill();
+  sc.strokeStyle = STRIPE; sc.lineWidth = 4;
+  sc.beginPath(); sc.moveTo(-24, -12); sc.quadraticCurveTo(0, -4, 24, -12); sc.stroke();
+  sc.strokeStyle = 'rgba(255,255,255,.14)'; sc.lineWidth = 3;
+  sc.beginPath(); sc.moveTo(0, -6); sc.quadraticCurveTo(-2, 8, 0, 28); sc.stroke();
   sc.restore();
 
-  // Kädet: 500 m:llä heilurit, 1 500 m:llä selän takana loppukiriin asti
   const sh = s => [bx + s * 30, -144 + low];
   const swingArms = goal === 500 || bell || phase === 'set';
   const arms = swingArms ? [
@@ -460,15 +571,18 @@ function drawSkater(now) {
   ];
   for (const a of arms) {
     limb([sh(a.s), a.el, a.hd], SUIT, 13);
-    if (a.s === -1) seg(lerp(sh(-1), a.el, .35), lerp(sh(-1), a.el, .6), '#f2f2f2', 13);   // sisäradan valkoinen käsinauha
-    sc.fillStyle = '#0b0a10'; sc.beginPath(); sc.arc(a.hd[0], a.hd[1], 6.5, 0, 7); sc.fill();
+    if (a.s === -1) seg(lerp(sh(-1), a.el, .35), lerp(sh(-1), a.el, .6), '#ffffff', 13);   // sisäradan valkoinen käsinauha
+    sc.fillStyle = '#07080c'; sc.beginPath(); sc.arc(a.hd[0], a.hd[1], 6.5, 0, 7); sc.fill();
   }
 
-  // Kypärä
+  // Kypärä raidoin, kuten julisteessa
   const hx = bx + dir * ext * 3, hy = -160 + low;
-  sc.fillStyle = '#0e0d16'; sc.beginPath(); sc.ellipse(hx, hy, 17, 16, 0, 0, 7); sc.fill();
-  sc.fillStyle = 'rgba(255,255,255,.22)'; sc.beginPath(); sc.ellipse(hx - 6, hy - 7, 6, 3.5, -.5, 0, 7); sc.fill();
-  sc.fillStyle = '#4c377a'; sc.fillRect(hx - 2, hy - 15, 4, 12);
+  sc.fillStyle = '#eef2f6'; sc.beginPath(); sc.ellipse(hx, hy, 17, 16, 0, 0, 7); sc.fill();
+  sc.save(); sc.beginPath(); sc.ellipse(hx, hy, 17, 16, 0, 0, 7); sc.clip();
+  sc.fillStyle = SUIT; sc.fillRect(hx - 5, hy - 18, 10, 36); sc.fillRect(hx - 17, hy + 6, 34, 12);
+  sc.fillStyle = 'rgba(0,0,0,.18)'; sc.beginPath(); sc.ellipse(hx + 7, hy + 4, 14, 16, 0, 0, 7); sc.fill();
+  sc.restore();
+  sc.fillStyle = 'rgba(255,255,255,.45)'; sc.beginPath(); sc.ellipse(hx - 7, hy - 8, 5, 3, -.5, 0, 7); sc.fill();
   sc.restore();
 
   for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
@@ -534,26 +648,27 @@ function drawRink() {
   // Ennätyshaamu ulkoradalla
   if (best && (phase === 'race' || phase === 'done')) {
     const g = ghostAt(clock), [gx, gy] = pointAt(fracAt(g), 116);
-    rk.fillStyle = 'rgba(232,96,44,.85)'; rk.strokeStyle = '#fff'; rk.lineWidth = 2;
+    rk.fillStyle = 'rgba(79,166,211,.9)'; rk.strokeStyle = '#fff'; rk.lineWidth = 2;
     rk.beginPath(); rk.arc(gx, gy, 7, 0, 7); rk.fill(); rk.stroke();
-    rk.fillStyle = '#e8602c'; rk.font = '800 12px Barlow, Arial, sans-serif'; rk.textAlign = 'center';
+    rk.fillStyle = '#4fa6d3'; rk.font = '800 12px Barlow, Arial, sans-serif'; rk.textAlign = 'center';
     rk.fillText('ENNÄTYS', gx, gy + (gy < 150 ? -12 : 22));
   }
   // Pelaaja sisäradalla ja jälki
   for (let k = 8; k >= 1; k--) {
     if (meters - k * 4 < 0) continue;
     const [x, y] = pointAt(fracAt(meters - k * 4), 78);
-    rk.fillStyle = `rgba(140,111,214,${.5 * (1 - k / 9)})`; rk.beginPath(); rk.arc(x, y, 6 - k * .4, 0, 7); rk.fill();
+    rk.fillStyle = `rgba(240,80,42,${.5 * (1 - k / 9)})`; rk.beginPath(); rk.arc(x, y, 6 - k * .4, 0, 7); rk.fill();
   }
   const [px, py] = pointAt(fracAt(meters), 78);
-  rk.fillStyle = '#8c6fd6'; rk.strokeStyle = '#fff'; rk.lineWidth = 2.5;
+  rk.fillStyle = '#f0502a'; rk.strokeStyle = '#fff'; rk.lineWidth = 2.5;
   rk.beginPath(); rk.arc(px, py, 9, 0, 7); rk.fill(); rk.stroke();
   rk.textAlign = 'start';
 }
 
 function render(now) {
-  drawScene(now);
-  drawSkater(now);
+  const { dt, poles } = drawScene(now);
+  drawSkater(now, poles);
+  drawSnow(dt);
   drawHud(now);
   drawRink();
   $('distance').textContent = Math.floor(meters) + ' m';
@@ -578,8 +693,8 @@ function renderLocal(note, highlight) {
 }
 async function renderBoard(highlight) {
   if (!Board.online) { renderLocal('', highlight); return; }
-  const req = ++boardReq, me = store.get('kensu-name');
-  $('boardtitle').textContent = 'Kensun kärki · ' + (goal === 500 ? '500 m' : '1 500 m');
+  const req = ++boardReq, me = store.get('terakiri-name');
+  $('boardtitle').textContent = 'Kärkilista · ' + (goal === 500 ? '500 m' : '1 500 m');
   $('boardnote').textContent = 'Ladataan…';
   try {
     const rows = await Board.top(goal);
@@ -599,7 +714,7 @@ $('submit').onsubmit = async e => {
   try {
     const ms = Math.round(result.time * 1000);
     await Board.submit(result.goal, ms, name);
-    store.set('kensu-name', name);
+    store.set('terakiri-name', name);
     $('submitinfo').textContent = 'Aika on listalla.';
     renderBoard(ms);
   } catch {
@@ -610,7 +725,7 @@ $('submit').onsubmit = async e => {
 /* ---------- Jakaminen ja tuloskortti ---------- */
 $('share').onclick = async () => {
   if (!result) return;
-  const text = `Luistelin Kensun Teräkirissä ${result.goal === 500 ? '500 m' : '1 500 m'} aikaan ${format(result.time)}. Pystytkö parempaan?`;
+  const text = `Luistelin Teräkirissä ${result.goal === 500 ? '500 m' : '1 500 m'} aikaan ${format(result.time)}. Pystytkö parempaan?`;
   const url = new URL(location.href); url.search = ''; url.searchParams.set('matka', result.goal);
   try {
     if (navigator.share) await navigator.share({ text, url: url.href });
@@ -627,21 +742,21 @@ function makeCard() {
   const g = x.createLinearGradient(0, 700, 0, 1350);
   g.addColorStop(0, 'rgba(6,20,31,0)'); g.addColorStop(.35, 'rgba(6,20,31,.92)'); g.addColorStop(1, '#06141f');
   x.fillStyle = g; x.fillRect(0, 700, 1080, 650);
-  x.textAlign = 'left'; x.fillStyle = '#ddd9f3';
+  x.textAlign = 'left'; x.fillStyle = '#dceaf2';
   x.font = '700 44px Barlow, Arial, sans-serif';
   x.fillText((result.goal === 500 ? '500 m sprintti' : '1 500 m rytmikisa') + (result.improved ? ' · Oma ennätys' : ''), 72, 1020);
   x.fillStyle = '#ffffff'; x.font = 'italic 900 190px Barlow, Arial, sans-serif';
   x.fillText(format(result.time), 60, 1190);
   x.fillStyle = '#8fa6b2'; x.font = '600 36px Barlow, Arial, sans-serif';
-  x.fillText('Reaktio ' + format(result.reaction ?? 0) + '  ·  kensu.fi/pikaluistelu', 72, 1265);
+  x.fillText('Reaktio ' + format(result.reaction ?? 0) + '  ·  Teräkiri', 72, 1265);
   return c;
 }
 $('card').onclick = () => {
   if (!result) return;
   makeCard().toBlob(async blob => {
-    const file = new File([blob], `kensu-terakiri-${result.goal}m.png`, { type: 'image/png' });
+    const file = new File([blob], `terakiri-${result.goal}m.png`, { type: 'image/png' });
     try {
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: 'Kensun Teräkiri' }); return; }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: 'Teräkiri' }); return; }
     } catch (err) { if (err.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
