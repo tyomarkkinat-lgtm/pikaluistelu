@@ -4,7 +4,13 @@
 const $ = id => document.getElementById(id);
 const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
 const W = 720, H = 320, HZ = 112;  // luistelijanäkymän koko ja horisontti
-const format = t => t.toFixed(2).replace('.', ',') + ' s';
+// Alle minuutin ajat sekunteina (34,12 s), pidemmät minuutteina ja sekunteina (1.41,87)
+const format = t => {
+  const cs = Math.round(Math.max(0, t) * 100);
+  if (cs < 6000) return (cs / 100).toFixed(2).replace('.', ',') + ' s';
+  const m = Math.floor(cs / 6000), r = cs % 6000;
+  return m + '.' + String(Math.floor(r / 100)).padStart(2, '0') + ',' + String(r % 100).padStart(2, '0');
+};
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- Tiesitkö-faktat ---------- */

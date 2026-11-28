@@ -1,5 +1,5 @@
 // Välimuisti, jotta peli toimii myös ilman verkkoa. Nosta VERSION aina julkaisun yhteydessä.
-const VERSION = 'pikaluistelu-v3.0.0';
+const VERSION = 'pikaluistelu-v3.0.1';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'leaderboard.js', 'game.js', 'manifest.webmanifest',
   'assets/poster.webp', 'assets/stadium.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
