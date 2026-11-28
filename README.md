@@ -20,6 +20,13 @@ Luistelija on piirretty varjostetuista raajoista: punamusta puku, sininen kypär
 
 ## Matkat
 
+**Vuorottelu:** luistelija potkaisee vain, kun painat vuorotellen Vasen ja Oikea. Seuraavaksi painettava painike hehkuu koko kisan ajan.
+- Saman painikkeen painaminen kahdesti peräkkäin ravistaa painiketta. Luistelijanäkymään tulee punainen ohje "NYT VASEN" tai "NYT OIKEA", ja oikea painike sykkii.
+- Kun oikea painike on painettu, näkyy vahvistus "Jatka vuorotellen".
+- Jos vauhti hiipuu ilman painalluksia (500 m:llä 0,65 s, 1 500 m:llä 1,1 s), peli kertoo, kumpaa painiketta painetaan seuraavaksi.
+- Tulos näyttää saman jalan painallusten määrän ja antaa vinkin, jos niitä on vähintään viisi.
+
+
 **500 m sprintti**
 - Lähtökomennot ovat "Paikoillenne" ja "Valmiit", ja laukaus tulee satunnaisella viiveellä 1,1–2,4 s.
 - Potku ennen laukausta tai alle 0,10 s laukauksen jälkeen on väärä lähtö. Toisesta väärästä lähdöstä seuraa hylkäys.

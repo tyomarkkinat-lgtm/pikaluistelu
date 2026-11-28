@@ -100,14 +100,17 @@ let go = 0, prev = 0, clock = 0, reaction = null, falseStarts = 0, gunFlash = 0;
 let samples = [0], best = null, bell = false, cam = 0;
 let splitMarks = [], splits = [];
 let msg = '', msgUntil = 0, statusText = '';
+let repeats = 0, repeatRun = 0, coach = null;   // saman jalan painallukset ja ohjausvihje
+const sideName = s => s === 'left' ? 'Vasenta' : 'Oikeaa';   // partitiivi: "paina Vasenta"
+const other = s => s === 'left' ? 'right' : 'left';
 let result = null;
 
 const say = (t, ms = 700) => { msg = t; msgUntil = performance.now() + ms; };
 function setStatus(t) { if (t !== statusText) { statusText = t; $('status').textContent = t; } }
 
 const INSTR = {
-  500: 'Lähtölaukaus tulee satunnaisella viiveellä, joten älä ennakoi. Naputa sitten vasenta ja oikeaa vuorotellen. Kaarteissa tasainen rytmi kantaa. Liian kova tahti vie voimat ennen maalia. Näppäimistöllä toimivat nuolinäppäimet.',
-  1500: 'Vuorottele potkuja palkin tahdissa ja paina, kun palkki osuu vaaleaan alueeseen. Tiheämpi rytmi kuluttaa voimia. Säästä viimeiseen kierrokseen.'
+  500: 'Lähtölaukaus tulee satunnaisella viiveellä, joten älä ennakoi. Luistelija potkaisee vain, kun painat vuorotellen Vasen ja Oikea. Sama painike kahdesti peräkkäin ei vie eteenpäin, ja vauhti hiipuu. Seuraavaksi painettava painike hehkuu. Kaarteissa tasainen rytmi kantaa, ja liian kova tahti vie voimat ennen maalia. Näppäimistöllä toimivat nuolinäppäimet.',
+  1500: 'Paina vuorotellen Vasen ja Oikea palkin tahdissa, kun palkki osuu vaaleaan alueeseen. Sama painike kahdesti peräkkäin ei vie eteenpäin. Tiheämpi rytmi kuluttaa voimia. Säästä viimeiseen kierrokseen.'
 };
 
 function select(n) {
@@ -127,6 +130,7 @@ function reset() {
   $('pregame').append($('factcard')); $('factcard').hidden = false;
   phase = 'idle'; meters = speed = clock = lastKick = avgGap = topSpeed = strokes = yaw = 0;
   energy = 100; lastSide = ''; reaction = null; bell = false; cam = 0; falseStarts = 0;
+  repeats = repeatRun = 0; coach = null;
   samples = [0]; trails = []; splits = []; msg = '';
   splitMarks = [100];
   for (let d = goal - Math.floor(goal / LAP) * LAP; d <= goal + .01; d += LAP) if (d > 100) splitMarks.push(Math.min(goal, d));
@@ -172,7 +176,19 @@ function kick(side) {
   const now = performance.now();
   if (phase === 'marks' || phase === 'set') { falseStart(now); return; }
   if (phase !== 'race') return;
-  if (side === lastSide) { say('Vuorottele jalkoja'); return; }
+  if (side === lastSide) {
+    repeats++; repeatRun++;
+    const next = other(side), long = repeatRun > 1;
+    coach = { kind: 'wrong', side: next, until: now + (long ? 2400 : 1200),
+      text: long ? `Painoit ${sideName(side)} ${repeatRun + 1} kertaa. Vuorottele: vasen, oikea. Paina nyt ${sideName(next)}.`
+                 : `Sama jalka kahdesti ei potkaise. Paina nyt ${sideName(next)}.` };
+    const b = $(side); b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 350);
+    Sound.tone(150, .14, .05, 'square'); buzz(40);
+    return;
+  }
+  if (coach && coach.kind === 'wrong') coach = { kind: 'ok', side: null, until: now + 800, text: 'Hyvä. Jatka vuorotellen.' };
+  else if (coach && coach.kind !== 'ok') coach = null;
+  repeatRun = 0;
   if (reaction === null) {
     reaction = (now - go) / 1000;
     if (reaction < .1) { falseStart(now); return; }   // alle 0,10 s on ennakointia
@@ -183,7 +199,7 @@ function kick(side) {
   if (goal === 500) {
     const hasty = gap !== null && gap < .13;
     energy = Math.max(0, energy - (hasty ? 1.15 : .33));
-    let gain = 2.1 * (.45 + .55 * energy / 100);
+    let gain = 1.6 * (.45 + .55 * energy / 100);
     if (curve && gap !== null && avgGap) {
       const steady = Math.max(0, 1 - Math.abs(gap - avgGap) / avgGap * 1.6);
       gain *= .6 + .4 * steady;
@@ -221,7 +237,7 @@ function tick(now) {
   if (phase === 'race') {
     const dt = clamp((now - prev) / 1000, 0, .1);
     prev = now; clock = (now - go) / 1000;
-    const drag = goal === 500 ? .72 : .22;
+    const drag = goal === 500 ? .55 : .22;
     const before = meters;
     meters += speed * (1 - Math.exp(-drag * dt)) / drag;
     if (inCurve(fracAt(meters))) yaw += (meters - before) / R_CURVE;
@@ -239,7 +255,15 @@ function tick(now) {
       const t = clock - (meters - goal) / Math.max(speed, 1);
       meters = goal; finish(t, false); render(now); return;
     }
-    if (now < msgUntil) setStatus(msg);
+    const idle = now - (lastKick || go), limit = goal === 500 ? 650 : 1100;
+    if (coach && coach.until && now > coach.until) coach = null;
+    if (!coach || !coach.until) {
+      if (reaction === null && idle > 1200) coach = { kind: 'start', side: null, text: 'Lähde liikkeelle: paina Vasenta tai Oikeaa.' };
+      else if (reaction !== null && idle > limit) coach = { kind: 'stall', side: other(lastSide), text: `Vauhti hiipuu. Paina ${sideName(other(lastSide))}, sitten ${sideName(lastSide)}.` };
+      else coach = null;
+    }
+    if (coach) setStatus(coach.text);
+    else if (now < msgUntil) setStatus(msg);
     else if (now - gunFlash < 900) setStatus('Matkaan!');
     else setStatus(cam > .5 && goal === 500 ? 'Kaarre: pidä rytmi tasaisena' : meters >= goal - LAP ? 'Viimeinen kierros' : 'Kierroksia jäljellä ' + Math.ceil((goal - meters) / LAP));
   }
@@ -281,6 +305,8 @@ function finish(t, dq) {
     if (goal === 1500 && laps.length) item('Viimeinen kierros', format(laps.at(-1)));
     item('Huippunopeus', Math.round(topSpeed * 3.6) + ' km/h');
     item('Potkuja', String(strokes));
+    if (repeats) item('Saman jalan painalluksia', String(repeats));
+    if (repeats >= 5) item('Vinkki', 'Peukalot vuorotellen: vasen, oikea');
     if (prevBest && !improved) item('Ennätys', format(prevBest));
     $('submit').hidden = !Board.online; $('share').hidden = $('card').hidden = false;
     $('submit').querySelector('button').disabled = false;
@@ -671,7 +697,13 @@ function paintSkater(c, now) {
   c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(hx + ls * 7, hy - 9, 4.5, 2.6, ls * .5, 0, 7); c.fill();
   c.restore();
 
-  for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
+  const expect = phase === 'race' && lastSide ? other(lastSide) : null, urge = coach && coach.kind !== 'ok' && phase === 'race';
+  for (const side of ['left', 'right']) {
+    const el = $(side);
+    el.classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
+    el.classList.toggle('next', side === expect);
+    el.classList.toggle('urge', !!urge && (coach.side ? side === coach.side : true));
+  }
 }
 
 function shadowVectors(rows) {        // varjon suunta ruudulla per pikselin korkeus
@@ -753,6 +785,21 @@ function drawHud(now) {
     sc.fillStyle = '#e8602c'; sc.beginPath(); sc.roundRect(16, 14, 108, 30, 8); sc.fill();
     sc.fillStyle = '#fff'; sc.font = '800 17px Barlow, Arial, sans-serif'; sc.fillText('KAARRE', 70, 30);
     sc.globalAlpha = 1;
+  }
+  if (phase === 'marks' || phase === 'set') {
+    sc.fillStyle = 'rgba(255,255,255,.85)'; sc.font = '700 20px Barlow, Arial, sans-serif';
+    sc.fillText('Muista: vasen, oikea, vasen, oikea', 360, 172);
+  }
+  if (phase === 'race' && coach) {
+    const pulse = coach.kind === 'ok' ? 1 : .88 + .12 * Math.sin(now / 90), wrong = coach.kind === 'wrong';
+    const label = coach.kind === 'ok' ? '✓  JATKA VUOROTELLEN' : coach.side ? (coach.side === 'left' ? '◀  NYT VASEN' : 'NYT OIKEA  ▶') : '◀  VASEN TAI OIKEA  ▶';
+    sc.font = 'italic 900 30px Barlow, Arial, sans-serif';
+    const w = sc.measureText(label).width + 40, x = coach.side === 'left' ? 200 : coach.side === 'right' ? 520 : 360;
+    sc.globalAlpha = pulse;
+    sc.fillStyle = wrong ? '#d8411d' : coach.kind === 'ok' ? '#1f8a5a' : '#0b2433'; sc.beginPath(); sc.roundRect(x - w / 2, 58, w, 46, 12); sc.fill();
+    sc.fillStyle = '#fff'; sc.fillText(label, x, 82);
+    sc.globalAlpha = 1;
+    if (wrong) { sc.font = '700 16px Barlow, Arial, sans-serif'; const t = 'Sama jalka kahdesti ei potkaise', tw = sc.measureText(t).width + 20; sc.fillStyle = 'rgba(6,20,31,.8)'; sc.beginPath(); sc.roundRect(x - tw / 2, 108, tw, 24, 8); sc.fill(); sc.fillStyle = '#fff'; sc.fillText(t, x, 121); }
   }
   if (phase === 'race' || phase === 'done') {
     sc.textAlign = 'right'; sc.fillStyle = 'rgba(255,255,255,.85)'; sc.font = '700 18px Barlow, Arial, sans-serif';
