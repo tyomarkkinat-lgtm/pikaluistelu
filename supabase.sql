@@ -8,8 +8,8 @@ create table if not exists public.scores (
   distance   int  not null check (distance in (500, 1500)),
   time_ms    int  not null,
   -- Pelin fysiikka ei salli nopeampia aikoja, joten sitä nopeammat hylätään.
-  check ((distance = 500  and time_ms between 24000 and 180000)
-      or (distance = 1500 and time_ms between 64000 and 600000))
+  check ((distance = 500  and time_ms between 31000 and 180000)
+      or (distance = 1500 and time_ms between 95000 and 600000))
 );
 
 alter table public.scores enable row level security;

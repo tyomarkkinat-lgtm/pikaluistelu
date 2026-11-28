@@ -40,10 +40,20 @@
   <button id="short" aria-pressed="true">500 m sprintti</button>
   <button id="long" aria-pressed="false">1 500 m rytmikisa</button>
 </nav>
+<div class="ghostopt glass">
+  <label class="check"><input type="checkbox" id="ghoston"> Haamuluistelija</label>
+  <select id="ghostwho" aria-label="Kenen ajoa haamu luistelee">
+    <option value="own">Oma ennätys</option>
+    <option value="game">Pelin ME</option>
+    <option value="isu">ISU:n ME (miehet)</option>
+  </select>
+  <small id="ghostinfo"></small>
+</div>
 <p id="instructions" class="glass"></p>
 <div id="pregame"></div>
 
 <section class="race" aria-label="Jäärata">
+  <p id="gamewr" class="gamewr" hidden></p>
   <div class="stats">
     <div><small>AIKA</small><b id="time">0,00 s</b></div>
     <div><small>MATKA</small><b id="distance">0 m</b></div>
@@ -62,6 +72,7 @@
 
 <section id="result" class="glass" hidden>
   <h2 id="finish"></h2>
+  <p id="wrline" class="wrline"></p>
   <ul id="summary" class="summary"></ul>
   <form id="submit" class="submit" hidden>
     <label for="name">Lisää aikasi kärkilistalle</label>
@@ -76,13 +87,56 @@
   <small id="shareinfo" role="status"></small>
 </section>
 
+<section class="records glass" aria-labelledby="rectitle">
+  <h2 id="rectitle">Maailmanennätykset</h2>
+  <div id="gamerec" class="gamerec"></div>
+  <ul id="recordlist"></ul>
+  <p class="note">Pelin ME on kärkilistan nopein aika. Saat sen haamuksi rinnallesi lähtöruudun Haamuluistelija-täpästä. ISU:n ennätykset: ennätyslista, päivitetty 6.5.2026.</p>
+</section>
+
 <section class="board glass" aria-labelledby="boardtitle">
   <h2 id="boardtitle">Kärkilista</h2>
   <p id="boardnote" class="note"></p>
   <ol id="boardlist"></ol>
 </section>
 
-<div class="card glass" id="factcard"><h2>Jäätieto</h2><p id="fact"></p><a id="source"></a> · <button id="next">Seuraava fakta</button></div>
+<div class="card glass" id="factcard"><h2>Tiesitkö?</h2><p id="fact"></p><div class="factrow"><a id="source" class="src"></a><button id="next">Seuraava</button></div></div>
+<section class="clubs glass" aria-labelledby="clubstitle">
+  <h2 id="clubstitle">Löydä pikaluisteluseura</h2>
+  <p class="note">Pikaluistelua harrastetaan ympäri Suomen. Seuran sivuilta löydät harjoitusryhmät ja yhteystiedot.</p>
+  <h3>Etelä-Suomi</h3>
+  <ul>
+    <li><a href="http://www.luistinkiitajat.fi/" target="_blank" rel="noopener">Helsingin Luistinkiitäjät (HLK) <small>Helsinki</small></a></li>
+    <li><a href="http://www.htl.fi/" target="_blank" rel="noopener">Helsingin Työväen Luistelijat (HTL) <small>Helsinki</small></a></li>
+    <li><a href="http://katukiitajat.fi/" target="_blank" rel="noopener">Katukiitäjät</a></li>
+  </ul>
+  <h3>Länsi-Suomi</h3>
+  <ul>
+    <li><a href="http://www.kuntopirkat.fi" target="_blank" rel="noopener">Kunto-Pirkat</a></li>
+    <li><a href="https://www.palkaneenluja-lukko.net/luistelu/" target="_blank" rel="noopener">Pälkäneen Luja-Lukko <small>Pälkäne</small></a></li>
+    <li><a href="https://www.porinpyrinto.fi/luistelu/" target="_blank" rel="noopener">Porin Pyrintö <small>Pori</small></a></li>
+    <li><a href="https://su-luistelu.fi/" target="_blank" rel="noopener">Seinäjoen Urheilijat <small>Seinäjoki</small></a></li>
+    <li><a href="http://tampereenpyrinto.fi/pikaluistelu/" target="_blank" rel="noopener">Tampereen Pyrintö <small>Tampere</small></a></li>
+    <li><a href="https://tampereensisu.fi/luistelu/" target="_blank" rel="noopener">Tampereen Sisu <small>Tampere</small></a></li>
+    <li><a href="https://www.tuto.fi/ringette/uutiset/67151/tutossa-kaynnistyy-pika-ja-rullaluistelutoiminta" target="_blank" rel="noopener">Turun Toverit <small>Turku</small></a></li>
+    <li><a href="https://www.valkeakoskenhaka.fi/luistelu/" target="_blank" rel="noopener">Valkeakosken Haka <small>Valkeakoski</small></a></li>
+  </ul>
+  <h3>Keski-Suomi</h3>
+  <ul>
+    <li><a href="https://www.kensu.fi/luistelu/" target="_blank" rel="noopener">Kensu <small>Jyväskylä</small></a></li>
+  </ul>
+  <h3>Itä-Suomi</h3>
+  <ul>
+    <li><a href="https://www.kuls.fi/pikaluistelu/" target="_blank" rel="noopener">Kuopion Luisteluseura (KuLS) <small>Kuopio</small></a></li>
+    <li><a href="https://www.mikkelinluistelijat.fi/pikaluistelu/" target="_blank" rel="noopener">Mikkelin Luistelijat <small>Mikkeli</small></a></li>
+    <li><span>Tainionkosken Tähti</span></li>
+  </ul>
+  <h3>Pohjois-Suomi</h3>
+  <ul>
+    <li><a href="https://www.ouluntarmo.fi/pika-ja-rullaluistelu" target="_blank" rel="noopener">Oulun Tarmo <small>Oulu</small></a></li>
+  </ul>
+  <p class="note">Seuralista: <a href="https://www.luisteluliitto.fi/seurat/alueet-ja-yhteystiedot/" target="_blank" rel="noopener">Suomen Luisteluliitto, alueet ja yhteystiedot</a></p>
+</section>
 </main>
 <script src="config.js"></script>
 <script src="leaderboard.js"></script>

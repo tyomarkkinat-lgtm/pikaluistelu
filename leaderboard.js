@@ -4,8 +4,8 @@ const Board = (() => {
   const cfg = window.PIKALUISTELU_CONFIG || {};
   const online = Boolean(cfg.supabaseUrl && cfg.supabaseKey);
   const base = online ? cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1' : '';
-  const headers = { apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey, 'Content-Type': 'application/json' };
-  const key = d => 'terakiri-v2-history-' + d;
+  const headers = { apikey: cfg.supabaseKey, 'Content-Type': 'application/json' };   // julkaistava avain kulkee apikey-otsakkeessa
+  const key = d => 'pikaluistelu-v3-history-' + d;
   const NAME = /^[\p{L}\p{N} _.-]{2,16}$/u;
 
   function local(d) {
@@ -22,14 +22,20 @@ const Board = (() => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
-  async function submit(d, ms, name) {
+  // Pelin maailmanennätys: matkan nopein aika ja sen eteneminen haamua varten
+  async function record(d) {
+    const r = await fetch(`${base}/scores?select=name,time_ms,samples,created_at&distance=eq.${d}&order=time_ms.asc,created_at.asc&limit=1`, { headers });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return (await r.json())[0] || null;
+  }
+  async function submit(d, ms, name, samples) {
     const r = await fetch(`${base}/scores`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=minimal' },
-      body: JSON.stringify({ name, distance: d, time_ms: ms })
+      body: JSON.stringify({ name, distance: d, time_ms: ms, samples: samples ? samples.map(v => Math.round(v * 10) / 10) : null })
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
   }
   const validName = n => NAME.test(n.trim());
-  return { online, local, addLocal, top, submit, validName };
+  return { online, local, addLocal, top, record, submit, validName };
 })();

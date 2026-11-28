@@ -24,7 +24,7 @@ Luistelija on piirretty varjostetuista raajoista: punamusta puku, sininen kypär
 - Saman painikkeen painaminen kahdesti peräkkäin ravistaa painiketta. Luistelijanäkymään tulee punainen ohje "NYT VASEN" tai "NYT OIKEA", ja oikea painike sykkii.
 - Kun oikea painike on painettu, näkyy vahvistus "Jatka vuorotellen".
 - Jos vauhti hiipuu ilman painalluksia (500 m:llä 0,65 s, 1 500 m:llä 1,1 s), peli kertoo, kumpaa painiketta painetaan seuraavaksi.
-- Tulos näyttää saman jalan painallusten määrän ja antaa vinkin, jos niitä on vähintään viisi.
+- Väliajoissa näkyy ero pelin ME:hen tai ISU:n ME-tahtiin. Tulos näyttää saman jalan painallusten määrän ja antaa vinkin, jos niitä on vähintään viisi.
 
 
 **500 m sprintti**
@@ -72,17 +72,29 @@ Peli on julki osoitteessa https://tyomarkkinat-lgtm.github.io/pikaluistelu/. Oso
 
 Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
 
-## Tulostaulu
+## Kärkilista ja pelin ME
 
-Ilman asetuksia peli näyttää pelaajan viisi parasta aikaa tältä laitteelta. Yhteinen kärkilista otetaan käyttöön näin:
+Kärkilista on käytössä. Se on Supabase-projektissa `pikaluistelu` (Tukholma), ja `config.js` sisältää projektin osoitteen ja julkaistavan avaimen.
+- **Kärkilista** näyttää jokaisen nimimerkin parhaan ajan, kymmenen parasta matkaa kohden.
+- **Pelin ME** on matkan nopein aika. Se näkyy kisanäkymän yläreunassa ja ennätyskortissa. Kun joku alittaa sen, tulossivu ilmoittaa uudesta pelin maailmanennätyksestä.
+- **Ajon eteneminen** (matka 5 kertaa sekunnissa) tallentuu ajan mukana, jotta pelin ME voi luistella haamuna.
+- **Oikeudet:** nimetön käyttäjä voi vain lukea ja lisätä. Muokkaus ja poisto eivät onnistu. Tietokanta hylkää ajat, jotka ovat pelin fysiikkaa nopeampia: alle 31 s 500 m:llä ja alle 95 s 1 500 m:llä.
+- **Asiattomat nimimerkit** poistetaan Supabasen Table Editorissa.
 
-1. Luo projekti osoitteessa supabase.com. Ilmaistaso riittää.
-2. Avaa SQL Editor ja aja `supabase.sql`.
-3. Kopioi Project Settings → API -sivulta Project URL ja `anon public` -avain `config.js`-tiedostoon.
+Rakenne on tiedostossa `supabase.sql`. Ilman `config.js`-asetuksia peli näyttää vain laitteen omat ajat.
 
-Anon-avain on julkinen, ja tietokannan säännöt rajaavat, mitä sillä voi tehdä. Sillä voi lukea listan ja lisätä ajan, mutta ei muokata tai poistaa. Fysiikan rajoja nopeammat ajat tietokanta hylkää. Asiattomat nimimerkit poistetaan Supabasen Table Editorissa.
+## Haamuluistelija
 
-Lista näyttää jokaisen nimimerkin parhaan ajan. Lomake ohjeistaa käyttämään nimimerkkiä, koska pelaajissa on lapsia.
+Lähtöruudun täpällä haamu luistelee ulkoradalla läpikuultavana ja ratakartalla kultaisena pisteenä. Vaihtoehdot:
+- oma ennätys
+- pelin ME
+- ISU:n miesten ME, joka on mallinnettu kiihdytyksestä tasaiseen vauhtiin niin, että maali tulee ennätysajassa
+
+Luistelijanäkymän kulmassa näkyy, montako metriä haamu on edellä tai takana.
+
+## Maailmanennätykset
+
+ISU:n ennätykset 500 m ja 1 500 m on tallennettu `game.js`-tiedoston `RECORDS`-taulukkoon (ISU:n lista, päivitetty 6.5.2026). Pelin fysiikka on kalibroitu niin, että täydellinen rytmi vie 500 metrin noin 33,7 sekuntiin ja 1 500 metrin loppukirillä noin 101 sekuntiin. Miesten ME on siis juuri ulottumattomissa, naisten ME tavoitettavissa.
 
 ## Historia
 

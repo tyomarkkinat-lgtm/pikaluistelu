@@ -100,10 +100,48 @@ body.racing .poster,body.racing nav,body.racing #instructions,body.racing .board
 .board li b{font-weight:700;white-space:nowrap}
 .board li.me{background:rgba(240,80,42,.14);border-radius:6px}
 
+/* Haamuvalinta */
+.ghostopt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;padding:10px 14px;border-radius:var(--radius)}
+.check{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:#f0502a}
+.ghostopt select{min-height:40px;border-radius:10px;border:1px solid #2a4256;background:#0b1c29;color:var(--text);padding:6px 10px;font:inherit;font-size:16px}
+.ghostopt select:disabled{opacity:.5}
+.ghostopt small{flex-basis:100%;color:var(--muted)}
+body.racing .ghostopt{display:none}
+
+/* Pelin ME */
+.gamewr{margin:0 4px 8px;padding:6px 10px;border-radius:8px;background:rgba(242,194,48,.1);border:1px solid rgba(242,194,48,.25);color:#f2c230;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.gamerec{margin:6px 0 10px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(242,194,48,.22),rgba(240,80,42,.16));border:1px solid rgba(242,194,48,.45)}
+.gamerec small{display:block;color:#f6dc8a;font-weight:700;font-size:13px;letter-spacing:.04em}
+.gamerec b{display:block;font-size:34px;line-height:1.1;color:#fff;font-variant-numeric:tabular-nums}
+.gamerec span{color:#e8f0f5;font-weight:600}
+.gamerec.empty b{font-size:20px}
+#result.newwr{border-color:rgba(242,194,48,.7);box-shadow:0 0 40px rgba(242,194,48,.25)}
+#result.newwr h2{color:#f2c230}
+
+/* ME-rivi ja ennätykset */
+.wrline{margin:0 0 6px;color:#f2c230;font-weight:700;white-space:pre-line}
+.records h2,.clubs h2{margin:0 0 6px;font-size:20px}
+.records ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.records li{display:flex;flex-direction:column;padding:10px 12px;border-radius:10px;background:rgba(242,194,48,.08);border:1px solid rgba(242,194,48,.22)}
+.records li span{font-size:13px;color:var(--muted);font-weight:600}
+.records li b{font-size:24px;color:#f2c230;font-variant-numeric:tabular-nums}
+.records li small{color:#cfdce5}
+body.racing .records,body.racing .clubs{display:none}
+
+/* Seurat */
+.clubs h3{margin:12px 0 4px;font-size:15px;color:var(--muted);font-weight:700}
+.clubs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px}
+.clubs li{padding:4px 0}
+.clubs li small{color:var(--muted);font-weight:500;margin-left:4px}
+
 /* Kortit */
 .card{margin:12px 0;padding:14px;border-radius:var(--radius)}
 .card p{margin:4px 0 8px;color:#cfdce5}
 .card h2{margin:0;font-size:20px}
+.factrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.src{font-size:13px;color:var(--muted);font-weight:600}
+a.src[href]{color:var(--link)}
 
 @media(max-height:720px){
   main{padding-top:6px}

@@ -1,7 +1,6 @@
-// Seuran yhteinen tulostaulu (Supabase).
-// Tyhjinä peli näyttää vain pelaajan omat parhaat ajat tältä laitteelta.
-// Ohje: README.md, kohta "Tulostaulu".
+// Yhteinen kärkilista (Supabase, projekti pikaluistelu, Tukholma).
+// Julkaistava avain on tarkoitettu selaimeen. Tietokannan säännöt sallivat vain lukemisen ja ajan lisäämisen.
 window.PIKALUISTELU_CONFIG = {
-  supabaseUrl: '',   // esim. 'https://abcdefgh.supabase.co'
-  supabaseKey: ''    // projektin julkinen anon-avain (ei service_role-avainta)
+  supabaseUrl: 'https://syudzupegwyqkngpfged.supabase.co',
+  supabaseKey: 'sb_publishable_4UkK_uPEGZPmPtgqWv_z3A_xWmGY-IW'
 };
