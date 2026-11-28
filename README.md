@@ -53,6 +53,7 @@ manifest.webmanifest  asennettavan sovelluksen tiedot
 assets/               juliste, stadiontausta (stadium.svg) ja sovelluskuvakkeet
 tools/stadium_svg.py  tuottaa stadiontaustan: python3 tools/stadium_svg.py assets/stadium.svg
 tools/poster_title.py vaihtaa julisteen otsikon: python3 tools/poster_title.py "PIKALUISTELU"
+tools/og.html         jakokuvan pohja (assets/og.jpg, 1200×630); kuvaksi Chromen headless-tilassa
 ```
 
 Peli ei tarvitse riippuvuuksia eikä build-vaihetta. Paikallisesti sen saa käyntiin näin:
@@ -67,7 +68,7 @@ python3 -m http.server
 2. `git remote add origin https://github.com/<käyttäjä>/pikaluistelu.git && git push -u origin main`
 3. Valitse Settings → Pages → Deploy from a branch → `main` / root.
 
-Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/pikaluistelu/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
+Peli on julki osoitteessa https://tyomarkkinat-lgtm.github.io/pikaluistelu/. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
 
 Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
 
