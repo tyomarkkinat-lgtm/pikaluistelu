@@ -1,14 +1,82 @@
 <!doctype html>
-<html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102d39"><title>KENSU | Teräkiri</title>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06141f">
+<title>KENSU | Teräkiri</title>
+<meta name="description" content="Kensun Teräkiri: luistele 500 tai 1 500 metriä Viitaniemen radalla ja haasta seuran ennätykset.">
+<meta property="og:title" content="Kensun Teräkiri">
+<meta property="og:description" content="Luistele Viitaniemen radalla ja haasta seuran ennätykset.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="style.css">
-<main><header><a href="https://kensu.fi/"><img alt="Kensu" width="65" height="56" src="assets/kensu-logo.webp"></a><span>Jyväskylä · Pikaluistelu</span></header><h1 class="poster"><img src="assets/poster.webp" alt="Kensun Teräkiri. Pikaluistelija kaartaa valaistulla ulkoradalla."></h1>
-<nav aria-label="Kilpailumatka"><button id="short" aria-pressed="true">500 m sprintti</button><button id="long" aria-pressed="false">1 500 m rytmikisa</button></nav>
-<p id="instructions"></p><div id="pregame"></div><section aria-label="Jäärata"><div class="stats"><div><small>AIKA</small><b id="time">0,00 s</b></div><div><small>MATKA</small><b id="distance">0 m</b></div><div><small>OMA ENNÄTYS</small><b id="record">·</b></div></div>
-<canvas id="athlete" width="720" height="288" aria-label="Luistelija edestä. Jokainen vuoropotku näkyy jalan liikkeenä ja jälkenä jäässä."></canvas><p class="raceinfo" id="strokeCount"></p><canvas id="rink" width="840" height="300" aria-label="Luistelija Viitaniemen ovaaliradalla"></canvas>
-<div id="rhythm" hidden><div class="meterlabel">Potkuhetki · paina, kun palkki täyttyy</div><div class="meter"><i id="beat"></i></div><div class="meterlabel" id="strength"></div></div>
-<div id="status" class="status" role="status"></div><div class="pads"><button id="left">Vasen</button><button id="right">Oikea</button></div></section>
+</head>
+<body>
+<main>
+<header class="top">
+  <a href="https://kensu.fi/"><img alt="Kensu" width="65" height="56" src="assets/kensu-logo.webp"></a>
+  <span>Jyväskylä · Pikaluistelu</span>
+  <button id="mute" class="icon" aria-pressed="false" aria-label="Mykistä äänet" title="Äänet">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path id="cross" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" hidden/></svg>
+  </button>
+</header>
+
+<h1 class="poster"><img src="assets/poster.webp" alt="Kensun Teräkiri. Pikaluistelija kaartaa valaistulla ulkoradalla."></h1>
+<nav aria-label="Kilpailumatka">
+  <button id="short" aria-pressed="true">500 m sprintti</button>
+  <button id="long" aria-pressed="false">1 500 m rytmikisa</button>
+</nav>
+<p id="instructions"></p>
+<div id="pregame"></div>
+
+<section class="race" aria-label="Jäärata">
+  <div class="stats">
+    <div><small>AIKA</small><b id="time">0,00 s</b></div>
+    <div><small>MATKA</small><b id="distance">0 m</b></div>
+    <div><small>OMA ENNÄTYS</small><b id="record">·</b></div>
+  </div>
+  <canvas id="athlete" width="720" height="288" aria-label="Luistelija takaa kuvattuna Viitaniemen illassa. Jokainen vuoropotku näkyy jalan liikkeenä ja jälkenä jäässä."></canvas>
+  <div class="bars">
+    <div class="bar"><span>Voimat</span><div class="meter"><i id="energy"></i></div></div>
+    <div class="bar" id="rhythm" hidden><span>Potkuhetki</span><div class="meter beat"><i id="beat"></i><em></em></div></div>
+  </div>
+  <canvas id="rink" width="840" height="300" aria-label="Luistelijan sijainti Viitaniemen 333⅓ metrin radalla"></canvas>
+  <div id="status" class="status" role="status"></div>
+  <div class="pads"><button id="left">Vasen</button><button id="right">Oikea</button></div>
+</section>
 <div class="actions"><button class="primary" id="start">Lähde viivalle</button><button id="stop" hidden>Keskeytä</button></div>
-<section id="result" hidden><h2 id="finish"></h2><p id="summary"></p><div class="actions"><button id="share">Haasta kaveri</button><a class="cta" href="https://kensu.fi/pikaluistelu/">Kokeile jäällä Kensussa</a></div><small id="shareinfo"></small></section>
+
+<section id="result" hidden>
+  <h2 id="finish"></h2>
+  <ul id="summary" class="summary"></ul>
+  <form id="submit" class="submit" hidden>
+    <label for="name">Lisää aikasi Kensun listalle</label>
+    <div class="row"><input id="name" name="name" maxlength="16" autocomplete="nickname" placeholder="Nimimerkki" required><button class="primary" type="submit">Lähetä</button></div>
+    <small>Käytä nimimerkkiä, älä koko nimeäsi.</small>
+    <small id="submitinfo" role="status"></small>
+  </form>
+  <div class="actions">
+    <button id="share">Haasta kaveri</button>
+    <button id="card">Tuloskortti</button>
+    <a class="cta" href="https://kensu.fi/pikaluistelu/">Kokeile jäällä Kensussa</a>
+  </div>
+  <small id="shareinfo" role="status"></small>
+</section>
+
+<section class="board" aria-labelledby="boardtitle">
+  <h2 id="boardtitle">Kensun kärki</h2>
+  <p id="boardnote" class="note"></p>
+  <ol id="boardlist"></ol>
+</section>
+
 <div class="card" id="factcard"><h2>Jäätieto</h2><p id="fact"></p><a id="source"></a> · <button id="next">Seuraava fakta</button></div>
-<div class="card"><h2>Luistellaan Viitaniemessä</h2><p>Kensun starttiryhmä on tarkoitettu 6–11-vuotiaille luistelukoululaisille. Seuralta voi lainata pikaluistimia kokeiluun. Ryhmiä löytyy myös aikuisille.</p><a href="https://kensu.fi/pikaluistelu/">Katso Kensun ryhmät ja ilmoittautuminen</a></div></main>
-<script src="game.js"></script></html>
+<div class="card"><h2>Luistellaan Viitaniemessä</h2><p>Kensun starttiryhmä on tarkoitettu 6–11-vuotiaille luistelukoululaisille. Seuralta voi lainata pikaluistimia kokeiluun. Ryhmiä löytyy myös aikuisille.</p><a href="https://kensu.fi/pikaluistelu/">Katso Kensun ryhmät ja ilmoittautuminen</a></div>
+</main>
+<script src="config.js"></script>
+<script src="leaderboard.js"></script>
+<script src="game.js"></script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

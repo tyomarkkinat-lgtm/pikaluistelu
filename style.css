@@ -1,2 +1,92 @@
-*{box-sizing:border-box}body{margin:0;background:#eff5f0;color:#102d39;font:16px/1.4 'Trebuchet MS',Arial,sans-serif}main{max-width:640px;margin:auto;padding:16px}header,nav,.stats,.pads,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:2px solid;padding-bottom:8px}header b{font:italic 900 23px Arial;letter-spacing:-1px}a{color:#15586a;font-weight:bold}h1{font:italic 900 clamp(32px,8vw,54px)/1 Arial;letter-spacing:-2px;margin:18px 0 12px}button,.cta{cursor:pointer;min-height:44px;border:1px solid #37626c;border-radius:10px;background:white;color:#102d39;padding:9px 14px;font:inherit;font-weight:bold;touch-action:manipulation}button:focus-visible,a:focus-visible{outline:3px solid #734a9d}button[aria-pressed=true],.primary{background:#103746;color:white}nav button,.pads button{flex:1}section{background:#102e3b;color:white;border-radius:16px;margin:12px 0;padding:14px}.stats{font-variant-numeric:tabular-nums}.stats small{display:block;color:#bed1d6;font-size:12px}.stats b{font-size:21px}canvas{display:block;width:100%;margin:5px 0;aspect-ratio:2.8}.pads button{background:#dacdf4;border:0;font-size:21px;min-height:55px;user-select:none;color:#143021}.pads button:active{background:white}.actions{justify-content:flex-start;flex-wrap:wrap;margin:10px 0}.status{margin:6px 0 10px;min-height:24px;font-weight:bold}.meter{height:7px;background:#56717b;border-radius:8px;overflow:hidden}.meter i{display:block;height:100%;background:#dacdf4;width:0}.meterlabel{font-size:13px;margin:3px 0}.cta{display:inline-block;text-decoration:none;background:#dacdf4}.card{border-top:1px solid #aec2be;padding:12px 0}.card p{margin:4px 0 8px}.card h2{margin:0;font-size:20px}[hidden]{display:none!important}#result{background:white;color:#102d39}#result h2{margin:0}#instructions{margin:8px 0;font-size:15px}button:disabled{cursor:default;opacity:.65}@media(max-height:700px){main{padding:8px 12px}h1{font-size:29px;margin:8px 0}section{padding:10px}canvas{max-height:116px}}
-h1{background:#063344 none center/cover no-repeat;padding:25px 15px;color:white;text-shadow:0 2px 6px #083644;text-transform:uppercase;border-radius:10px;font-style:italic;min-height:84px}.pads button,.cta{background:#c9eaf1}.primary{background:#ad3421}body{font-family:'Barlow',Arial,sans-serif}header img{display:block;object-fit:contain}header{background:white;padding:4px 10px}.primary,nav button[aria-pressed=true]{background:#4c377a}.pads button,.cta{background:#ddd9f3;color:#282347}h1{background-size:cover;background-position:center;min-height:105px}body{background:#f4f5fa}section{background:#292942}.meter i{background:#c7b5ee}.poster{background:none;padding:0;margin:10px 0 0;min-height:0;height:clamp(205px,42vh,400px);overflow:hidden;border-radius:14px 14px 0 0;background:#06334a}.poster img{display:block;width:100%;height:115%;object-fit:contain;object-position:center top}nav{background:#06334a;padding:8px;border-radius:0 0 12px 12px}body.racing .poster,body.racing nav,body.racing #instructions{display:none}#athlete{aspect-ratio:2.5;max-height:none;border-radius:10px}#rink{width:100%;max-height:68px;object-fit:contain}.pads button.stroke{background:#61489b;color:white}.raceinfo{font-size:14px;color:#e2dced;margin:3px 0}.poster img{clip-path:inset(0 0 13.2% 0)}
+:root{
+  --night:#06141f;--navy:#0b2433;--ink:#102d39;--ice:#eef4f7;--line:#2d4f9e;
+  --cone:#e8602c;--purple:#4c377a;--purple-hi:#6a4fa8;--lilac:#ddd9f3;--muted:#8fa6b2;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f3f5f9;color:var(--ink);font:16px/1.45 Barlow,'Segoe UI',Roboto,Arial,sans-serif}
+main{max-width:640px;margin:auto;padding:12px 14px calc(24px + env(safe-area-inset-bottom))}
+a{color:#15586a;font-weight:700}
+[hidden]{display:none!important}
+
+/* Yläpalkki */
+.top{display:flex;align-items:center;gap:12px;background:#fff;border-radius:var(--radius);padding:6px 10px;box-shadow:0 1px 0 #dfe5ee}
+.top img{display:block;object-fit:contain}
+.top span{flex:1;font-weight:600;color:#36515d}
+.icon{min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border-radius:50%}
+
+/* Juliste ja matkavalinta */
+.poster{margin:10px 0 0;height:clamp(200px,42vh,400px);overflow:hidden;border-radius:var(--radius) var(--radius) 0 0;background:var(--night)}
+.poster img{display:block;width:100%;height:115%;object-fit:contain;object-position:center top;clip-path:inset(0 0 13.2% 0)}
+nav{display:flex;gap:8px;background:var(--night);padding:8px;border-radius:0 0 var(--radius) var(--radius)}
+nav button{flex:1}
+#instructions{margin:10px 2px;font-size:15px;color:#2f4954}
+
+/* Painikkeet */
+button,.cta{cursor:pointer;min-height:44px;border:1px solid #c5cfdb;border-radius:10px;background:#fff;color:var(--ink);padding:9px 14px;font:inherit;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--purple-hi);outline-offset:2px}
+button:disabled{cursor:default;opacity:.6}
+.primary,nav button[aria-pressed=true]{background:var(--purple);border-color:var(--purple);color:#fff}
+nav button[aria-pressed=false]{background:#16293a;border-color:#2a4256;color:#d7e3ea}
+.cta{display:inline-flex;align-items:center;text-decoration:none;background:var(--lilac);border-color:var(--lilac);color:#282347}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+
+/* Kilpailunäkymä */
+section{border-radius:var(--radius);margin:12px 0;padding:12px}
+.race{background:var(--night);color:#fff;box-shadow:0 8px 24px #06141f33}
+.stats{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;padding:0 4px}
+.stats small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em}
+.stats b{font-size:22px;line-height:1.1}
+.stats div:last-child{text-align:right}
+canvas{display:block;width:100%;border-radius:10px}
+#athlete{aspect-ratio:2.5;margin:8px 0 6px;background:#03080d}
+#rink{aspect-ratio:2.8;margin:6px 0 0}
+.bars{display:flex;gap:12px}
+.bar{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.bar span{min-width:68px}
+.meter{position:relative;flex:1;height:8px;background:#1c3446;border-radius:8px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,#8c6fd6,var(--lilac));border-radius:8px;transition:width .08s linear}
+.meter i.low{background:linear-gradient(90deg,#c2412b,var(--cone))}
+.beat em{position:absolute;top:0;bottom:0;left:81%;width:19%;background:#ffffff26;border-left:2px solid #fff8}
+.beat i{transition:none}
+.status{margin:6px 2px 10px;min-height:24px;font-weight:700}
+.pads{display:flex;gap:10px}
+.pads button{flex:1;min-height:64px;font-size:21px;border:0;background:#1d3346;color:#e6eef3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background .06s,transform .06s}
+.pads button.stroke{background:var(--purple-hi);color:#fff;transform:translateY(1px)}
+body.racing .poster,body.racing nav,body.racing #instructions,body.racing .board{display:none}
+
+/* Tulos */
+#result{background:#fff;box-shadow:0 1px 0 #dfe5ee}
+#result h2{margin:0 0 4px;font-size:26px}
+.summary{list-style:none;padding:0;margin:6px 0 4px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-variant-numeric:tabular-nums}
+.summary li{display:flex;flex-direction:column;font-size:18px;font-weight:700}
+.summary li small{font-size:12px;font-weight:600;color:#5d7380}
+.submit{display:flex;flex-direction:column;gap:6px;margin:12px 0 2px;padding:12px;background:#f3f1fb;border-radius:10px}
+.submit label{font-weight:700}
+.submit .row{display:flex;gap:8px}
+.submit input{flex:1;min-width:0;min-height:44px;border:1px solid #c5cfdb;border-radius:10px;padding:8px 12px;font:inherit}
+.submit small{color:#5d7380}
+
+/* Tulostaulu */
+.board{background:#fff;box-shadow:0 1px 0 #dfe5ee}
+.board h2{margin:0;font-size:20px}
+.note{margin:2px 0 8px;font-size:14px;color:#5d7380}
+.board ol{margin:0;padding:0;list-style:none;counter-reset:r}
+.board li{counter-increment:r;display:flex;gap:10px;align-items:baseline;padding:6px 2px;border-top:1px solid #edf0f5;font-variant-numeric:tabular-nums}
+.board li::before{content:counter(r);width:22px;font-weight:800;color:var(--purple)}
+.board li span{flex:1}
+.board li b{font-weight:700}
+.board li.me{background:#f3f1fb;border-radius:6px}
+
+/* Kortit */
+.card{border-top:1px solid #d7dee6;padding:12px 2px}
+.card p{margin:4px 0 8px}
+.card h2{margin:0;font-size:20px}
+
+@media(max-height:720px){
+  main{padding-top:6px}
+  .poster{height:clamp(160px,34vh,300px)}
+  .race{padding:10px}
+  .pads button{min-height:56px}
+}

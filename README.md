@@ -1,22 +1,36 @@
 # Kensun Teräkiri
 
-Selainpeli Jyväskylän Kensun pikaluistelulle. Pelaaja luistelee Viitaniemen 333⅓ metrin ovaalia vuoropotkuilla.
+Selainpeli Jyväskylän Kensun pikaluistelulle. Pelaaja luistelee Viitaniemen 333⅓ metrin radalla vastapäivään, sisäradalla. Oma ennätys kulkee ulkoradalla haamuna.
 
-- **500 m sprintti:** naputa vasenta ja oikeaa vuorotellen niin nopeasti kuin pystyt.
-- **1 500 m rytmikisa:** potkaise palkin tahdissa. Liian tiheä rytmi kuluttaa voimia.
+## Matkat
 
-Oma ennätys tallentuu selaimeen, ja ennätysajo näkyy radalla haamuluistelijana.
+**500 m sprintti**
+- Lähtökomennot ovat "Paikoillenne" ja "Valmiit", ja laukaus tulee satunnaisella viiveellä 1,1–2,4 s.
+- Potku ennen laukausta tai alle 0,10 s laukauksen jälkeen on väärä lähtö. Toisesta väärästä lähdöstä seuraa hylkäys.
+- Kaarteessa potkun teho riippuu rytmin tasaisuudesta.
+- Voimat kuluvat koko matkan. Alle 0,13 s potkuväli kuluttaa niitä yli kolminkertaisesti, joten hallittu tahti voittaa hätäisen naputtelun.
+
+**1 500 m rytmikisa**
+- Potkut tehdään palkin tahdissa. Paras potkuväli on noin 0,59 s.
+- Kädet pysyvät selän takana viimeiseen kierrokseen asti.
+
+Tuloksessa näkyvät reaktioaika, 100 m väliaika, kierrosajat, huippunopeus ja potkujen määrä.
 
 ## Rakenne
 
 ```
-index.html      sivun rakenne
-style.css       ulkoasu
-game.js         pelilogiikka, piirto ja jäätiedot
-assets/         Kensun logo ja julistekuva
+index.html            sivu
+style.css             ulkoasu
+game.js               pelilogiikka, fysiikka ja piirto (canvas)
+leaderboard.js        tulostaulu: Supabase tai laitteen omat ajat
+config.js             tulostaulun osoite ja avain
+supabase.sql          tietokannan taulu, säännöt ja näkymä
+sw.js                 offline-välimuisti (PWA)
+manifest.webmanifest  asennettavan sovelluksen tiedot
+assets/               logo, juliste ja sovelluskuvakkeet
 ```
 
-Ei riippuvuuksia eikä build-vaihetta. Avaa `index.html` selaimessa tai aja paikallisesti:
+Peli ei tarvitse riippuvuuksia eikä build-vaihetta. Paikallisesti sen saa käyntiin näin:
 
 ```
 python3 -m http.server
@@ -24,9 +38,25 @@ python3 -m http.server
 
 ## Julkaisu GitHub Pagesiin
 
-Settings → Pages → Deploy from a branch → `main` / root. Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/kensu-terakiri/`.
+1. Luo GitHubiin tyhjä repo, esim. `kensu-terakiri`.
+2. `git remote add origin https://github.com/<käyttäjä>/kensu-terakiri.git && git push -u origin main`
+3. Valitse Settings → Pages → Deploy from a branch → `main` / root.
 
-Linkki valmiiksi valittuun matkaan: `?matka=1500`.
+Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/kensu-terakiri/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
+
+Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
+
+## Tulostaulu
+
+Ilman asetuksia peli näyttää pelaajan viisi parasta aikaa tältä laitteelta. Seuran yhteinen lista otetaan käyttöön näin:
+
+1. Luo projekti osoitteessa supabase.com. Ilmaistaso riittää.
+2. Avaa SQL Editor ja aja `supabase.sql`.
+3. Kopioi Project Settings → API -sivulta Project URL ja `anon public` -avain `config.js`-tiedostoon.
+
+Anon-avain on julkinen, ja tietokannan säännöt rajaavat, mitä sillä voi tehdä. Sillä voi lukea listan ja lisätä ajan, mutta ei muokata tai poistaa. Fysiikan rajoja nopeammat ajat tietokanta hylkää. Asiattomat nimimerkit poistetaan Supabasen Table Editorissa.
+
+Lista näyttää jokaisen nimimerkin parhaan ajan. Lomake ohjeistaa käyttämään nimimerkkiä, koska pelaajissa on lapsia.
 
 ## Historia
 
