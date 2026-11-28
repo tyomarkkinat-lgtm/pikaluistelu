@@ -1,5 +1,5 @@
 'use strict';
-/* Teräkiri – pelilogiikka ja piirto */
+/* Pikaluistelu – pelilogiikka ja piirto */
 
 const $ = id => document.getElementById(id);
 const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
@@ -920,7 +920,7 @@ $('submit').onsubmit = async e => {
 /* ---------- Jakaminen ja tuloskortti ---------- */
 $('share').onclick = async () => {
   if (!result) return;
-  const text = `Luistelin Teräkirissä ${result.goal === 500 ? '500 m' : '1 500 m'} aikaan ${format(result.time)}. Pystytkö parempaan?`;
+  const text = `Luistelin Pikaluistelu-pelissä ${result.goal === 500 ? '500 m' : '1 500 m'} aikaan ${format(result.time)}. Pystytkö parempaan?`;
   const url = new URL(location.href); url.search = ''; url.searchParams.set('matka', result.goal);
   try {
     if (navigator.share) await navigator.share({ text, url: url.href });
@@ -943,15 +943,15 @@ function makeCard() {
   x.fillStyle = '#ffffff'; x.font = 'italic 900 190px Barlow, Arial, sans-serif';
   x.fillText(format(result.time), 60, 1190);
   x.fillStyle = '#8fa6b2'; x.font = '600 36px Barlow, Arial, sans-serif';
-  x.fillText('Reaktio ' + format(result.reaction ?? 0) + '  ·  Teräkiri', 72, 1265);
+  x.fillText('Reaktio ' + format(result.reaction ?? 0) + '  ·  Pikaluistelu', 72, 1265);
   return c;
 }
 $('card').onclick = () => {
   if (!result) return;
   makeCard().toBlob(async blob => {
-    const file = new File([blob], `terakiri-${result.goal}m.png`, { type: 'image/png' });
+    const file = new File([blob], `pikaluistelu-${result.goal}m.png`, { type: 'image/png' });
     try {
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: 'Teräkiri' }); return; }
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: 'Pikaluistelu' }); return; }
     } catch (err) { if (err.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);

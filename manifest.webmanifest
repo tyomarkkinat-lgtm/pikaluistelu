@@ -1,6 +1,6 @@
 {
-  "name": "Teräkiri",
-  "short_name": "Teräkiri",
+  "name": "Pikaluistelu",
+  "short_name": "Pikaluistelu",
   "description": "Pikaluistelupeli: 500 m sprintti ja 1 500 m rytmikisa yöllisellä ulkoradalla.",
   "lang": "fi",
   "start_url": "./",

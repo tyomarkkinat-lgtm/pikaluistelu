@@ -1,4 +1,4 @@
-/* Teräkiri – tumma stadionilta
+/* Pikaluistelu – tumma stadionilta
    Sivun takana on kiinteä taustakuva (assets/stadium.svg): valaisinvaijerit, puuraja ja jää.
    Sisältö on tummilla lasipinnoilla, jotta teksti erottuu taustasta. */
 :root{
@@ -25,6 +25,8 @@ a{color:var(--link);font-weight:700}
 .top{display:flex;align-items:center;gap:10px;border-radius:var(--radius);padding:6px 8px 6px 14px}
 .brand{font:italic 900 26px/1 Barlow,'Arial Black',Arial,sans-serif;letter-spacing:-.5px;color:#f0502a;text-shadow:0 0 18px rgba(240,80,42,.35);padding:8px 0}
 .top span{flex:1;font-weight:600;color:var(--muted)}
+#tod{margin-left:auto}
+@media(max-width:440px){.top span{display:none}.brand{font-size:24px}}
 .chip{min-height:36px;padding:4px 12px;border-radius:18px;font-size:14px}
 .icon{min-height:40px;min-width:40px;padding:0;display:grid;place-items:center;border-radius:50%}
 

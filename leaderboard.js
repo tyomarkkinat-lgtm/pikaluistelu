@@ -1,7 +1,7 @@
 'use strict';
 // Tulostaulu: Supabase, jos config.js on täytetty. Muuten vain laitteen omat ajat.
 const Board = (() => {
-  const cfg = window.TERAKIRI_CONFIG || {};
+  const cfg = window.PIKALUISTELU_CONFIG || {};
   const online = Boolean(cfg.supabaseUrl && cfg.supabaseKey);
   const base = online ? cfg.supabaseUrl.replace(/\/$/, '') + '/rest/v1' : '';
   const headers = { apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey, 'Content-Type': 'application/json' };

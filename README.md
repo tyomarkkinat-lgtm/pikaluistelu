@@ -1,4 +1,4 @@
-# Teräkiri
+# Pikaluistelu
 
 Pikaluistelupeli selaimessa. Pelaaja luistelee yöllisellä 333⅓ metrin ulkoradalla vastapäivään, sisäradalla. Oma ennätys kulkee ulkoradalla haamuna.
 
@@ -52,6 +52,7 @@ sw.js                 offline-välimuisti (PWA)
 manifest.webmanifest  asennettavan sovelluksen tiedot
 assets/               juliste, stadiontausta (stadium.svg) ja sovelluskuvakkeet
 tools/stadium_svg.py  tuottaa stadiontaustan: python3 tools/stadium_svg.py assets/stadium.svg
+tools/poster_title.py vaihtaa julisteen otsikon: python3 tools/poster_title.py "PIKALUISTELU"
 ```
 
 Peli ei tarvitse riippuvuuksia eikä build-vaihetta. Paikallisesti sen saa käyntiin näin:
@@ -62,11 +63,11 @@ python3 -m http.server
 
 ## Julkaisu GitHub Pagesiin
 
-1. Luo GitHubiin tyhjä repo, esim. `terakiri`.
-2. `git remote add origin https://github.com/<käyttäjä>/terakiri.git && git push -u origin main`
+1. Luo GitHubiin tyhjä repo, esim. `pikaluistelu`.
+2. `git remote add origin https://github.com/<käyttäjä>/pikaluistelu.git && git push -u origin main`
 3. Valitse Settings → Pages → Deploy from a branch → `main` / root.
 
-Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/terakiri/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
+Peli aukeaa osoitteessa `https://<käyttäjä>.github.io/pikaluistelu/`. Osoitteen perään lisätty `?matka=1500` avaa suoraan 1 500 metriä.
 
 Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut versiot päivittyvät.
 
@@ -84,4 +85,4 @@ Lista näyttää jokaisen nimimerkin parhaan ajan. Lomake ohjeistaa käyttämä�
 
 ## Historia
 
-Siirretty omaan repoon `roivo-peli`-reposta (kansio `kensu/`, commit `fb094fb`). Alun perin tehty Kensulle, nyt itsenäinen peli ilman seuran tunnuksia.
+Siirretty omaan repoon `roivo-peli`-reposta (kansio `kensu/`, commit `fb094fb`). Alun perin tehty Kensulle nimellä Kensun Teräkiri. Nyt itsenäinen peli nimeltä Pikaluistelu. Selaimen tallennusavaimet alkavat yhä `terakiri-`, jotta jo tallennetut ennätykset säilyvät.
