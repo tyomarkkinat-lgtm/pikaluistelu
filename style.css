@@ -117,6 +117,14 @@ html{overscroll-behavior-y:none}
 .board li b{font-weight:700;white-space:nowrap}
 .board li.me{background:rgba(240,80,42,.14);border-radius:6px}
 
+/* Tervetuloa */
+.welcome{margin:12px 0 0;padding:14px 16px;border-radius:var(--radius)}
+.welcome h2{margin:0 0 6px;font:italic 900 24px/1.1 Barlow,'Arial Black',Arial,sans-serif;color:#fff}
+.welcome p{margin:0 0 6px;color:#cfdce5}
+.welcome p:last-child{margin:0}
+body.racing .welcome{display:none}
+html{scroll-behavior:smooth}
+
 /* Haamuvalinta */
 .ghostopt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0;padding:10px 14px;border-radius:var(--radius)}
 .check{display:flex;align-items:center;gap:8px;font-weight:700;min-height:44px;cursor:pointer}

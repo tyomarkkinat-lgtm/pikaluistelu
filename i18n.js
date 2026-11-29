@@ -4,6 +4,10 @@
    tr('avain', { muuttujat }) palauttaa tekstin. Sivun kiinteät tekstit merkitään data-i18n-attribuutilla. */
 const I18N = {
   fi: {
+    welcomeTitle: 'Tervetuloa pikaluistelun pariin',
+    welcomeText: 'Testaa oma nopeutesi ja rytmitajusi Viitaniemen jäällä. Kokeile peliä ja innostu luistelusta.',
+    welcomeClubs: 'Sivun alaosasta löydät suomalaiset pikaluisteluseurat, joissa pääset kokeilemaan lajia oikealla jäällä.',
+    welcomeLink: 'Katso seurat ↓',
     title: 'Pikaluistelu', brand: 'PIKALUISTELU', subtitle: 'Selainpeli', langBtn: 'EN', langAria: 'In English',
     poster: 'assets/poster.webp', posterAlt: 'Pikaluistelu. Pikaluistelija kaartaa valaistulla ulkoradalla.',
     dist500: '500 m sprintti', dist1500: '1 500 m rytmikisa', distAria: 'Kilpailumatka',
@@ -63,6 +67,10 @@ const I18N = {
     decimal: ',', minSep: '.', locale: 'fi-FI', dist: d => d === 500 ? '500 m' : '1 500 m'
   },
   en: {
+    welcomeTitle: 'Welcome to speed skating',
+    welcomeText: 'Test your speed and your sense of rhythm on the Viitaniemi ice. Try the game and get inspired to skate.',
+    welcomeClubs: 'At the bottom of the page you’ll find Finnish speed skating clubs where you can try the sport on real ice.',
+    welcomeLink: 'See the clubs ↓',
     title: 'Speed Skating', brand: 'SPEED SKATING', subtitle: 'Browser game', langBtn: 'FI', langAria: 'Suomeksi',
     poster: 'assets/poster-en.webp', posterAlt: 'Speed Skating. A speed skater cornering on a floodlit outdoor oval.',
     dist500: '500 m sprint', dist1500: '1500 m rhythm race', distAria: 'Race distance',
