@@ -79,7 +79,10 @@ Luistelija on piirretty asennoista `assets/skater2-*.webp`. Ne ovat piirroskuvia
 
 | Tiedosto | Asento | Milloin näkyy |
 |---|---|---|
-| `skater2-set` | pystympi valmiusasento | lähtökomennot |
+| `skater2-marks` | pystyasento, käsi ylhäällä | "Paikoillenne" |
+| `skater2-set` | matala valmiusasento | "Valmiit" ja väärä lähtö |
+| `skater2-run` | juoksuaskel, toinen terä ilmassa | neljä ensimmäistä potkua laukauksen jälkeen |
+| `skater2-lunge` | loppuojennus | viimeiset 6 m ja maalissa |
 | `skater2-push` | oikean jalan potku | 0–150 ms potkusta |
 | `skater2-recover` | potkaissut jalka palaa | 150–300 ms |
 | `skater2-glide` | liuku | yli 300 ms, 500 m ja 1 500 m:n viimeinen kierros |
@@ -88,6 +91,7 @@ Luistelija on piirretty asennoista `assets/skater2-*.webp`. Ne ovat piirroskuvia
 
 Lisäksi:
 - **Vasemman jalan suoran asennot** ovat peilikuvia.
+- **Lähtö ja maali:** `marks`, `run` ja `lunge` on leikattu valokuvamaisista kuvista ja suodatettu piirroksen näköisiksi: tasoitetut värit, kirkastettu oranssi ja tumma ääriviiva. Ne asetetaan jalkojen mukaan jäähän, ja `marks` ja `run` on pienennetty 85 %:iin.
 - **Värit:** ristiaskeleet ja kädet selän takana -asento on värjätty pelin luistelijan väreihin, eli raidat ovat oranssit ja kypärä sininen. Muiden asentojen käsinauha on värjätty hihan väriseksi.
 - **Skaalaus:** kuvat on skaalattu kypärän leveyden mukaan, joten pää pysyy paikallaan (`SPR`-taulukko, `hx` ja `hy`).
 

@@ -363,7 +363,7 @@ function tick(now) {
 }
 
 function finish(t, dq) {
-  phase = 'done';
+  phase = 'done'; finishAt = performance.now();
   cancelAnimationFrame(frame);
   document.body.classList.remove('racing');
   $('result').append($('factcard')); $('factcard').hidden = false;
@@ -756,24 +756,33 @@ const SUIT = ['#07080a', '#17191e', '#3a3f49'], RED = ['#7a1a0a', '#d33a18', '#f
 /* Kuvaluistelija: piirretyt asennot (assets/skater2-*.webp), skaalattu kypärän leveyden mukaan.
    hx, hy = kypärän keskikohta kuvassa (px). Pää pysyy paikallaan, jalat ja lantio liikkuvat.
    Kuvissa potkaisee oikea jalka; vasemman jalan asennot ovat peilikuvia. */
-const SPR = { ready: 0, need: 7, k: .5, head: 212,
+const SPR = { ready: 0, need: 10, k: .5, head: 212,
   glide: { hx: 58.1, hy: 24.5 }, set: { hx: 54.5, hy: 26.7 }, push: { hx: 146.0, hy: 28.6 }, recover: { hx: 172.5, hy: 24.4 },
   crossA: { hx: 109.4, hy: 34.4 }, crossB: { hx: 147.6, hy: 34.4 },   // kaarteen ristiaskeleet
   backhands: { hx: 99.6, hy: 34.4 },                                  // 1 500 m:n liuku kädet selän takana
+  // Lähtö ja maali: kuvat on sovitettu jaloista jäähän (foot), ei pään mukaan. s = koon korjaus.
+  marks: { hx: 134.8, hy: 50.3, s: .85, foot: true },               // "Paikoillenne": käsi ylhäällä
+  run: { hx: 119.9, hy: 30.3, s: .85, foot: true },                 // lähdön juoksuaskel
+  lunge: { hx: 66.4, hy: 34.0, foot: true },                        // loppuojennus maaliviivalla
   shown: null, prev: null, since: 0 };
-for (const k of ['glide', 'set', 'push', 'recover', 'crossA', 'crossB', 'backhands']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
+let finishAt = 0;
+for (const k of ['glide', 'set', 'push', 'recover', 'crossA', 'crossB', 'backhands', 'marks', 'run', 'lunge']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
 
 function poseNow(now) {
-  if (phase === 'marks' || phase === 'set' || phase === 'false') return { k: 'set', m: false };
+  if (phase === 'marks') return { k: 'marks', m: false };
+  if (phase === 'set' || phase === 'false') return { k: 'set', m: false };
+  if ((phase === 'race' && meters >= goal - 6) || (phase === 'done' && result && now - finishAt < 1600)) return { k: 'lunge', m: false };
   if (!lastKick) return { k: 'glide', m: false };
+  if (phase === 'race' && strokes <= 4 && now - lastKick < 320) return { k: 'run', m: lastSide === 'left' };   // ensimmäiset askeleet juosten
   if (phase === 'race' && cam > .5) return { k: lastSide === 'right' ? 'crossA' : 'crossB', m: false };   // kaarteessa ristiaskel
   const age = now - lastKick, m = lastSide === 'left';
   const glide = goal === 1500 && !bell && phase === 'race' ? 'backhands' : 'glide';   // pitkällä matkalla kädet selän takana
   return { k: age < 150 ? 'push' : age < 300 ? 'recover' : glide, m: age < 300 ? m : glide === 'backhands' ? false : m };
 }
 function drawPose(c, p, alpha) {
-  const F = SPR[p.k], im = F.img, k = SPR.k, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  const F = SPR[p.k], im = F.img, k = SPR.k * (F.s || 1), w = im.naturalWidth * k, h = im.naturalHeight * k;
   c.save(); c.globalAlpha = alpha;
+  if (F.foot) c.translate(0, SPR.head - (im.naturalHeight - F.hy) * k + 6);   // jalat jäähän
   if (p.m) c.scale(-1, 1);
   c.drawImage(im, -F.hx * k, -F.hy * k, w, h);
   c.restore();
