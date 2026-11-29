@@ -75,14 +75,22 @@ Nosta julkaisun yhteydessä `sw.js`-tiedoston `VERSION`-arvoa, jotta asennetut v
 
 ## Luistelijan kuvat
 
-Luistelija on piirretty kuvista `assets/skater-push-right.webp` ja `assets/skater-push-left.webp`. Ne ovat takaa kuvattuja potkuasentoja, 440 px korkeita, ja niissä on läpinäkyvä tausta.
-- **Asento** vaihtuu potkun mukaan 45 ms:n häivytyksellä.
-- **Kaarteessa** luistelija kallistuu.
-- **Varjo ja peilikuva** lasketaan kuvan siluetista.
-- **Vartalon kohta:** jokaisen kuvan vartalon keskikohta (`torso`, px) on kirjattu `game.js`-tiedoston `SPR`-taulukkoon, jotta asennon vaihto ei hypi sivusuunnassa.
-- **Varalla** on piirretty luistelija, jos kuvat eivät lataudu.
+Luistelija on piirretty asennoista `assets/skater2-*.webp`. Ne ovat piirroskuvia, joissa on läpinäkyvä tausta.
 
-Uusia asentoja varten tarvitaan kuva samasta luistelijasta, samasta kuvakulmasta ja valkoista taustaa vasten. Esimerkiksi lähtöasento, kaarteen sääriristi tai loppuojennus.
+| Tiedosto | Asento | Milloin näkyy |
+|---|---|---|
+| `skater2-set` | pystympi valmiusasento | lähtökomennot |
+| `skater2-push` | oikean jalan potku | 0–150 ms potkusta |
+| `skater2-recover` | potkaissut jalka palaa | 150–300 ms |
+| `skater2-glide` | liuku, luistimet vartalon alla | yli 300 ms |
+
+Lisäksi:
+- **Vasemman jalan asennot** ovat peilikuvia. Käsinauha on värjätty hihan väriseksi, jotta se ei hypi kädestä toiseen.
+- **Skaalaus:** kuvat on skaalattu kypärän leveyden mukaan. Kypärän keskikohta (`hx`, `hy`) on kirjattu `game.js`-tiedoston `SPR`-taulukkoon, joten pää pysyy paikallaan ja jalat liikkuvat.
+- **Asennon vaihto** häivytetään 45 ms:ssa.
+- **Varjo ja peilikuva** lasketaan siluetista.
+
+Seuraavat asennot (lähdön juoksuaskel, kaarteen sääriristi ja loppuojennus) lisätään samalla tavalla: piirroskuva samasta luistelijasta takaa valkoista taustaa vasten.
 
 ## Kielet
 

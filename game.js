@@ -741,31 +741,42 @@ function cyl(c, a, b, wa, wb, col, lightSide = -1) {
 }
 const SUIT = ['#07080a', '#17191e', '#3a3f49'], RED = ['#7a1a0a', '#d33a18', '#ff8a5c'];
 
-/* Kuvaluistelija: kaksi potkuasentoa (assets/skater-push-*.webp). torso = vartalon keskikohta kuvassa, px. */
-const SPR = { ready: 0, h: 220,
-  right: { img: new Image(), torso: 181.2 },   // oikean jalan potku: ojentuva jalka kuvan oikealla
-  left: { img: new Image(), torso: 329.8 } };
-for (const k of ['right', 'left']) { SPR[k].img.onload = () => { SPR.ready++; }; SPR[k].img.src = `assets/skater-push-${k}.webp`; }
+/* Kuvaluistelija: piirretyt asennot (assets/skater2-*.webp), skaalattu kypärän leveyden mukaan.
+   hx, hy = kypärän keskikohta kuvassa (px). Pää pysyy paikallaan, jalat ja lantio liikkuvat.
+   Kuvissa potkaisee oikea jalka; vasemman jalan asennot ovat peilikuvia. */
+const SPR = { ready: 0, need: 4, k: .5, head: 212,
+  glide: { hx: 58.1, hy: 24.5 }, set: { hx: 54.5, hy: 26.7 }, push: { hx: 146.0, hy: 28.6 }, recover: { hx: 172.5, hy: 24.4 },
+  shown: null, prev: null, since: 0 };
+for (const k of ['glide', 'set', 'push', 'recover']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
 
+function poseNow(now) {
+  if (phase === 'marks' || phase === 'set' || phase === 'false') return { k: 'set', m: false };
+  if (!lastKick) return { k: 'glide', m: false };
+  const age = now - lastKick, m = lastSide === 'left';
+  return { k: age < 150 ? 'push' : age < 300 ? 'recover' : 'glide', m };
+}
+function drawPose(c, p, alpha) {
+  const F = SPR[p.k], im = F.img, k = SPR.k, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  c.save(); c.globalAlpha = alpha;
+  if (p.m) c.scale(-1, 1);
+  c.drawImage(im, -F.hx * k, -F.hy * k, w, h);
+  c.restore();
+}
 function paintSprite(c, now) {
-  const cur = lastSide || 'right', prev = lastKick ? other(cur) : cur;
+  const p = poseNow(now), key = p.k + (p.m ? 'L' : 'R');
+  if (key !== SPR.shown) { SPR.prev = SPR.shownPose || p; SPR.shown = key; SPR.shownPose = p; SPR.since = now; }
+  const fade = clamp((now - SPR.since) / 45, 0, 1);   // lyhyt häivytys asennosta toiseen
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
-  const fade = lastKick ? clamp((now - lastKick) / 45, 0, 1) : 1;   // lyhyt häivytys: nopeassa naputtelussa ei kaksoiskuvaa
-  const crouch = phase === 'set' ? .95 : phase === 'marks' ? .98 : 1 - .025 * Math.sin(raw * Math.PI);
   c.clearRect(0, 0, W, H);
-  c.save(); c.translate(360, FOOT + 10); c.rotate(-cam * .2);
-  for (const [k, a] of [[prev, 1 - fade], [cur, fade]]) {
-    if (a <= 0 || (k === prev && prev === cur && a < 1)) continue;
-    const S = SPR[k], sc = SPR.h / S.img.naturalHeight, w = S.img.naturalWidth * sc, h = SPR.h * crouch;
-    c.globalAlpha = a;
-    c.drawImage(S.img, -S.torso * sc, -h, w, h);
-  }
-  c.globalAlpha = 1; c.restore();
+  c.save(); c.translate(360, FOOT - SPR.head + (phase === 'set' ? 6 : 0)); c.rotate(-cam * .2);
+  if (fade < 1 && SPR.prev) drawPose(c, SPR.prev, 1 - fade);
+  drawPose(c, p, fade < 1 ? fade : 1);
+  c.restore();
   for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
 }
 
 function paintSkater(c, now) {
-  if (SPR.ready === 2) { paintSprite(c, now); return; }
+  if (SPR.ready === SPR.need) { paintSprite(c, now); return; }
   const dir = lastSide === 'left' ? -1 : 1;
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
   const ext = 1 - (1 - raw) ** 2;
