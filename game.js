@@ -25,7 +25,7 @@ const facts = [
   ['Tiesitkö, että jään lämpötilaa säädetään matkan mukaan? Sprinteissä jää pidetään pehmeämpänä paremman pidon vuoksi, pitkillä matkoilla kovempana kitkan minimoimiseksi.', 'ISU', null],
   ['Tiesitkö, että luistelijoiden on vaihdettava rataa takasuoralla joka kierroksella? Näin matka on tasan yhtä pitkä sisä- ja ulkoradalta lähteneille.', 'Suomen Luisteluliitto / ISU', null],
   ['Tiesitkö, että sisarlajissa kaukalopikaluistelussa nojataan kaarteissa niin matalalle, että sormenpäiden suojapallot viistävät jäätä?', 'British Ice Skating / Britannica', null],
-  ['Tiesitkö, että Suomi oli alkujaan pikaluistelun suurvalta? Clas Thunberg voitti vuoden 1924 talviolympialaisissa yksin viisi mitalia.', 'Suomen Olympiakomitea / Suomen Luisteluliitto', null],
+  ['Tiesitkö, että Suomi oli aikoinaan pikaluistelun suurvalta? Clas Thunberg voitti vuoden 1924 talviolympialaisissa yksin viisi mitalia.', 'Suomen Olympiakomitea / Suomen Luisteluliitto', null],
   ['Tiesitkö, että Eric Heiden voitti vuoden 1980 olympialaisissa kultaa kaikilla viidellä miesten matkalla? Siihen ei ole yltänyt kukaan muu missään talvilajissa.', 'Olympics.com', null],
   ['Tiesitkö, että Jordan Stolzin 1 000 metrin maailmanennätys 1.05,37 on luisteltu yli 55 km/h keskinopeudella alusta loppuun?', 'ISU World Records', null],
   ['Tiesitkö, että Viitaniemen tekojääradan kierros on 333⅓ metriä? 1 500 metriin mahtuu siellä neljä täyttä kierrosta ja yksi puolikas.', 'Suomen Luisteluliitto', LL_RADAT],
@@ -67,13 +67,13 @@ async function loadGameRecord() {
   paintGhostOpt();
 }
 function paintGameRecord() {
-  const box = $('gamerec'), line = $('gamewr'), dist = goal === 500 ? '500 m' : '1 500 m';
+  const box = $('gamerec'), line = $('gamewr'), dist = tr('dist', goal);
   box.replaceChildren(); box.classList.toggle('empty', !gameRec);
   const small = document.createElement('small'), b = document.createElement('b'), span = document.createElement('span');
   small.textContent = tr('gameWr', { d: dist });
   if (gameRec) {
     b.textContent = format(gameRec.time);
-    span.textContent = gameRec.name + ' · ' + new Date(gameRec.at).toLocaleDateString(tr('locale'));
+    const day = fmtDay(gameRec.at); span.textContent = gameRec.name + (day ? ' · ' + day : '');
     line.textContent = tr('gameWrLine', { t: format(gameRec.time), who: gameRec.name }); line.style.visibility = ''; line.hidden = false;
   } else {
     b.textContent = Board.online ? tr('gameWrNone') : tr('gameWrOff');
@@ -1102,11 +1102,12 @@ function boardRow(name, ms, me) {
   if (me) li.classList.add('me');
   return li;
 }
+function fmtDay(at) { const d = new Date(at); return at && !isNaN(d) ? d.toLocaleDateString(tr('locale')) : ''; }
 function renderLocal(note, highlight) {
   const list = Board.local(goal).slice(0, 5);
   $('boardtitle').textContent = tr('boardOwn', { d: tr('dist', goal) });
   $('boardnote').textContent = note || tr(list.length ? 'boardLocal' : 'boardLocalEmpty');
-  $('boardlist').replaceChildren(...list.map(r => boardRow(new Date(r.at).toLocaleDateString(tr('locale')), r.ms, r.ms === highlight)));
+  $('boardlist').replaceChildren(...list.map(r => boardRow(fmtDay(r.at) || '–', r.ms, r.ms === highlight)));
 }
 async function renderBoard(highlight) {
   if (!Board.online) { renderLocal('', highlight); return; }
