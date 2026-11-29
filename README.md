@@ -37,6 +37,10 @@ Luistelija on piirretty varjostetuista raajoista: punamusta puku, sininen kypär
 - Potkut tehdään palkin tahdissa. Paras potkuväli on noin 0,59 s.
 - Kädet pysyvät selän takana viimeiseen kierrokseen asti.
 
+Luistelijanäkymän alla näkyvät vauhti, kisan huippuvauhti ja tahti (potkua sekunnissa). Tahdin väri kertoo, onko se kohdallaan:
+- **500 m:** vihreä 5–7,7 potkua/s. Punainen tarkoittaa liian tiheää tahtia, jolloin voimat hiipuvat. Keltainen tarkoittaa liian hidasta tahtia.
+- **1 500 m:** vihreä 1,55–1,85 potkua/s.
+
 Tuloksessa näkyvät reaktioaika, 100 m väliaika, kierrosajat, huippunopeus ja potkujen määrä.
 
 ## Rakenne

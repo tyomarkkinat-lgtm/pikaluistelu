@@ -189,7 +189,8 @@ let go = 0, prev = 0, clock = 0, reaction = null, falseStarts = 0, gunFlash = 0;
 let samples = [0], best = null, bell = false, cam = 0;
 let splitMarks = [], splits = [];
 let msg = '', msgUntil = 0, statusText = '';
-let repeats = 0, repeatRun = 0, coach = null;   // saman jalan painallukset ja ohjausvihje
+let repeats = 0, repeatRun = 0, coach = null;
+let kickTimes = [];   // viimeisimmät hyväksytyt potkut tahdin laskemiseen   // saman jalan painallukset ja ohjausvihje
 const sideName = s => tr(s === 'left' ? 'sideL' : 'sideR');   // suomeksi partitiivi: "paina Vasenta"
 const other = s => s === 'left' ? 'right' : 'left';
 let result = null;
@@ -229,7 +230,7 @@ function reset() {
   $('pregame').append($('factcard')); $('factcard').hidden = false;
   phase = 'idle'; meters = speed = clock = lastKick = avgGap = topSpeed = strokes = yaw = 0;
   energy = 100; lastSide = ''; reaction = null; bell = false; cam = 0; falseStarts = 0;
-  repeats = repeatRun = 0; coach = null;
+  repeats = repeatRun = 0; coach = null; kickTimes = [];
   samples = [0]; trails = []; splits = []; msg = '';
   splitMarks = [100];
   for (let d = goal - Math.floor(goal / LAP) * LAP; d <= goal + .01; d += LAP) if (d > 100) splitMarks.push(Math.min(goal, d));
@@ -316,6 +317,7 @@ function kick(side) {
   }
   if (gap !== null && gap < .9) avgGap = avgGap ? avgGap * .7 + gap * .3 : gap;
   lastSide = side; lastKick = now; strokes++;
+  kickTimes.push(now); if (kickTimes.length > 5) kickTimes.shift();
   trails.push({ side, t: now }); if (trails.length > 10) trails.shift();
   kickSpray(side);
   Sound.tone(side === 'left' ? 240 : 285, .07, .035);
@@ -420,6 +422,7 @@ function finish(t, dq) {
     if (goal === 1500 && laps.length) item(tr('rLastLap'), format(laps.at(-1)));
     item(tr('rTop'), Math.round(topSpeed * 3.6) + ' km/h');
     item(tr('rKicks'), String(strokes));
+    item(tr('rCadence'), (strokes / Math.max(t, 1)).toFixed(1).replace('.', tr('decimal')) + ' ' + tr('perSecShort'));
     if (repeats) item(tr('rRepeats'), String(repeats));
     if (repeats >= 5) item(tr('tip'), tr('tipThumbs'));
     if (prevBest && !improved) item(tr('rPb'), format(prevBest));
@@ -530,6 +533,8 @@ function sunAngle() {                 // auringon suunta kameraan nähden, radia
    Kuvan horisontti on 165 px kuvan yläreunasta; kaarteessa tausta liukuu hieman sivulle. */
 const ARENA = { day: new Image(), night: new Image(), hz: 165, lights: [143, 536, 580] };
 ARENA.day.src = 'assets/arena-day.webp'; ARENA.night.src = 'assets/arena-night.webp';
+const redrawIdle = () => { if (phase === 'idle' || phase === 'done') render(performance.now()); };
+ARENA.day.onload = ARENA.night.onload = redrawIdle;
 const arenaReady = () => { const im = ARENA[themeName]; return im.complete && im.naturalWidth > 0; };
 const arenaX = () => (W - 769) / 2 - cam * 22;
 function drawBackdrop() {
@@ -777,12 +782,13 @@ const SPR = { ready: 0, need: 8, k: .5, head: 212,
   lunge: { hx: 66.4, hy: 34.0, foot: true },                        // loppuojennus maaliviivalla
   shown: null, prev: null, since: 0 };
 let finishAt = 0;
-for (const k of ['glide', 'set', 'push', 'recover', 'backhands', 'marks', 'run', 'lunge']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
+for (const k of ['glide', 'set', 'push', 'recover', 'backhands', 'marks', 'run', 'lunge']) { const im = new Image(); im.onload = () => { SPR.ready++; if (SPR.ready === SPR.need) redrawIdle(); }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
 
 function poseNow(now) {
   if (phase === 'marks') return { k: 'marks', m: false };
   if (phase === 'set' || phase === 'false') return { k: 'set', m: false };
   if ((phase === 'race' && meters >= goal - 6) || (phase === 'done' && result && now - finishAt < 1600)) return { k: 'lunge', m: false };
+  if (phase === 'idle') return { k: 'marks', m: false };   // aloitusruutu: luistelija seisoo areenalla
   if (!lastKick) return { k: 'glide', m: false };
   if (phase === 'race' && strokes <= 4 && now - lastKick < 320) return { k: 'run', m: lastSide === 'left' };   // ensimmäiset askeleet juosten
   const age = now - lastKick, m = lastSide === 'left';
@@ -1072,6 +1078,15 @@ function render(now) {
   drawRink();
   $('distance').textContent = Math.floor(meters) + ' m';
   $('time').textContent = format(clock);
+  // Vauhtirivi: nyt, kisan huippu ja tahti. Väri kertoo, kertyykö vauhti oikealla tahdilla.
+  $('spd').textContent = Math.round(speed * 3.6);
+  $('top').textContent = Math.round(topSpeed * 3.6);
+  const cadEl = $('cad'), fresh = phase === 'race' && kickTimes.length >= 2 && now - lastKick < 900;
+  if (fresh) {
+    const cad = (kickTimes.length - 1) / ((kickTimes.at(-1) - kickTimes[0]) / 1000);
+    cadEl.textContent = cad.toFixed(1).replace('.', tr('decimal'));
+    cadEl.className = goal === 500 ? (cad > 7.7 ? 'bad' : cad < 5 ? 'slow' : 'good') : (cad > 1.85 ? 'bad' : cad < 1.55 ? 'slow' : 'good');
+  } else { cadEl.textContent = '–'; cadEl.className = ''; }
   const e = $('energy'); e.style.width = energy + '%'; e.classList.toggle('low', energy < 30);
   // Rytmipalkki: täysi leveys 0,85 s. Vaalea alue 0,52–0,66 s on paras potkuhetki.
   const bg = phase === 'race' && lastKick ? (now - lastKick) / 1000 : 0, bi = $('beat');

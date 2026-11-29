@@ -67,6 +67,11 @@
     <div class="bar"><span data-i18n="energy">Voimat</span><div class="meter"><i id="energy"></i></div></div>
     <div class="bar" id="rhythm" hidden><span data-i18n="beat">Potkuhetki</span><div class="meter beat"><i id="beat"></i><em></em></div></div>
   </div>
+  <div class="speedrow" aria-live="off">
+    <span><small data-i18n="spdNow">Vauhti km/h</small><b id="spd">0</b></span>
+    <span><small data-i18n="spdTop">Huippu km/h</small><b id="top">0</b></span>
+    <span><small data-i18n="cadence">Tahti potkua/s</small><b id="cad">–</b></span>
+  </div>
   <canvas id="rink" width="840" height="300" data-i18n-aria="rinkAria" aria-label="Luistelijan sijainti Viitaniemen 333⅓ metrin radalla"></canvas>
   <div id="status" class="status" role="status"></div>
   <div class="pads"><button id="left"><span aria-hidden="true">◀ </span><span data-i18n="left">Vasen</span></button><button id="right"><span data-i18n="right">Oikea</span><span aria-hidden="true"> ▶</span></button></div>
