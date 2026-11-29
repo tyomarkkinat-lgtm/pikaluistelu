@@ -715,7 +715,7 @@ function drawAir(dt) {
   sc.globalAlpha = 1;
 }
 function kickSpray(side) {
-  const d = side === 'left' ? -1 : 1, fx = 360 + d * 120, fy = FOOT - 8;
+  const d = side === 'left' ? -1 : 1, fx = 360 + d * 150, fy = FOOT + 6;
   for (let i = 0; i < 12; i++) spray.push({ x: fx + rnd() * 10 * d, y: fy, vx: d * (40 + rnd() * 120), vy: -60 - rnd() * 110, r: .8 + rnd() * 1.8, age: 0, life: .35 + rnd() * .3 });
 }
 
@@ -741,7 +741,31 @@ function cyl(c, a, b, wa, wb, col, lightSide = -1) {
 }
 const SUIT = ['#07080a', '#17191e', '#3a3f49'], RED = ['#7a1a0a', '#d33a18', '#ff8a5c'];
 
+/* Kuvaluistelija: kaksi potkuasentoa (assets/skater-push-*.webp). torso = vartalon keskikohta kuvassa, px. */
+const SPR = { ready: 0, h: 220,
+  right: { img: new Image(), torso: 181.2 },   // oikean jalan potku: ojentuva jalka kuvan oikealla
+  left: { img: new Image(), torso: 329.8 } };
+for (const k of ['right', 'left']) { SPR[k].img.onload = () => { SPR.ready++; }; SPR[k].img.src = `assets/skater-push-${k}.webp`; }
+
+function paintSprite(c, now) {
+  const cur = lastSide || 'right', prev = lastKick ? other(cur) : cur;
+  const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
+  const fade = lastKick ? clamp((now - lastKick) / 45, 0, 1) : 1;   // lyhyt häivytys: nopeassa naputtelussa ei kaksoiskuvaa
+  const crouch = phase === 'set' ? .95 : phase === 'marks' ? .98 : 1 - .025 * Math.sin(raw * Math.PI);
+  c.clearRect(0, 0, W, H);
+  c.save(); c.translate(360, FOOT + 10); c.rotate(-cam * .2);
+  for (const [k, a] of [[prev, 1 - fade], [cur, fade]]) {
+    if (a <= 0 || (k === prev && prev === cur && a < 1)) continue;
+    const S = SPR[k], sc = SPR.h / S.img.naturalHeight, w = S.img.naturalWidth * sc, h = SPR.h * crouch;
+    c.globalAlpha = a;
+    c.drawImage(S.img, -S.torso * sc, -h, w, h);
+  }
+  c.globalAlpha = 1; c.restore();
+  for (const side of ['left', 'right']) $(side).classList.toggle('stroke', phase === 'race' && side === lastSide && raw > .35);
+}
+
 function paintSkater(c, now) {
+  if (SPR.ready === 2) { paintSprite(c, now); return; }
   const dir = lastSide === 'left' ? -1 : 1;
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
   const ext = 1 - (1 - raw) ** 2;
