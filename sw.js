@@ -1,7 +1,7 @@
 // Välimuisti, jotta peli toimii myös ilman verkkoa. Nosta VERSION aina julkaisun yhteydessä.
-const VERSION = 'pikaluistelu-v3.6.0';
+const VERSION = 'pikaluistelu-v3.7.0';
 const SHELL = ['./', 'index.html', 'style.css', 'i18n.js', 'config.js', 'leaderboard.js', 'game.js', 'manifest.webmanifest',
-  'assets/poster.webp', 'assets/poster-en.webp', 'assets/skater2-glide.webp', 'assets/skater2-set.webp', 'assets/skater2-push.webp', 'assets/skater2-recover.webp', 'assets/skater2-crossA.webp', 'assets/skater2-crossB.webp', 'assets/skater2-backhands.webp', 'assets/skater2-marks.webp', 'assets/skater2-run.webp', 'assets/skater2-lunge.webp', 'assets/arena-day.webp', 'assets/arena-night.webp', 'assets/stadium.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
+  'assets/poster.webp', 'assets/poster-en.webp', 'assets/skater2-glide.webp', 'assets/skater2-set.webp', 'assets/skater2-push.webp', 'assets/skater2-recover.webp', 'assets/skater2-backhands.webp', 'assets/skater2-marks.webp', 'assets/skater2-run.webp', 'assets/skater2-lunge.webp', 'assets/arena-day.webp', 'assets/arena-night.webp', 'assets/stadium.svg', 'assets/icon-192.png', 'assets/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
