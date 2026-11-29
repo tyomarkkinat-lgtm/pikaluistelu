@@ -3,7 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const LAP = 1000 / 3;              // Viitaniemen kierros 333⅓ m
-const W = 720, H = 320, HZ = 112;  // luistelijanäkymän koko ja horisontti
+const W = 720, H = 373, HZ = 165;  // luistelijanäkymän koko ja horisontti (areenakuva on horisontin yläpuolella)
 // Alle minuutin ajat sekunteina (34,12 s), pidemmät minuutteina ja sekunteina (1.41,87)
 const format = t => {
   const cs = Math.round(Math.max(0, t) * 100), dec = tr('decimal');
@@ -426,7 +426,7 @@ function finish(t, dq) {
 
 /* ---------- Luistelijanäkymä 2.0: Viitaniemen ulkorata 3D-perspektiivissä ---------- */
 const sc = $('athlete').getContext('2d');
-const F = 330, CAMH = 1.5, SKZ = 3.3, R_CURVE = 22, FOOT = 262;   // polttoväli, kameran korkeus (m), luistelijan etäisyys, kaarresäde, jalkojen rivi
+const F = 330, CAMH = 1.5, SKZ = 3.3, R_CURVE = 22, FOOT = HZ + 150;   // polttoväli, kameran korkeus (m), luistelijan etäisyys, kaarresäde, jalkojen rivi
 const PAN_W = Math.round(2 * Math.PI * F);
 const ZS = Array.from({ length: 50 }, (_, i) => 2.2 * Math.pow(1.125, i));
 const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(11);
@@ -445,14 +445,14 @@ const SUN_X = 330;       // auringon paikka panoraamassa: matala talviaurinko l�
 const THEMES = {
   day: {
     sky: ['#2e6cc4', '#6fa6df', '#bcd9ef'], tree: '#1b3022', treeLit: '#2f4a32', pine: '#6b4a32',
-    ice: ['#a9bccb', '#d3e1ea', '#eef5f9'], snow: '#f3f7fa', snowShade: '#c9d8e4', ground: '#e8eff4',
+    ice: ['#c3d0e1', '#b4c9e2', '#d6e3f0'], snow: '#f3f7fa', snowShade: '#c9d8e4', ground: '#e8eff4',
     wire: 'rgba(40,46,54,.75)', pole: '#c4c7c9', lampShade: '#4a5058', lampLit: '#e9eef2',
     building: '#cbb89c', buildingWin: '#5d6b77', line: 'rgba(30,72,170,.85)', red: 'rgba(222,80,40,.85)',
     shadow: 'rgba(40,70,110,.32)', refl: .2
   },
   night: {
     sky: ['#010307', '#07111b', '#122230'], tree: '#050c0b', treeLit: '#0a1612', pine: '#1a1410',
-    ice: ['#6f7f8b', '#b8c6cf', '#eef3f6'], snow: '#d9e2e8', snowShade: '#9fb0bc', ground: '#0d1a23',
+    ice: ['#8195b6', '#93a8c9', '#b0c1dc'], snow: '#b9c7d8', snowShade: '#8e9fb5', ground: '#7e90a8',
     wire: 'rgba(20,26,32,.9)', pole: '#39424a', lampShade: '#20262c', lampLit: '#fffdf2',
     building: '#0a1017', buildingWin: 'rgba(255,214,150,.75)', line: 'rgba(36,70,150,.95)', red: 'rgba(214,70,36,.9)',
     shadow: 'rgba(15,30,45,.2)', refl: .28
@@ -514,7 +514,14 @@ function sunAngle() {                 // auringon suunta kameraan nähden, radia
   let a = (SUN_X - yaw * F - 360) / F; a = ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a;
 }
 
+/* Areena: piirretty tausta horisontin yläpuolelle (assets/arena-day|night.webp, 769×172).
+   Kuvan horisontti on 165 px kuvan yläreunasta; kaarteessa tausta liukuu hieman sivulle. */
+const ARENA = { day: new Image(), night: new Image(), hz: 165, lights: [143, 536, 580] };
+ARENA.day.src = 'assets/arena-day.webp'; ARENA.night.src = 'assets/arena-night.webp';
+const arenaReady = () => { const im = ARENA[themeName]; return im.complete && im.naturalWidth > 0; };
+const arenaX = () => (W - 769) / 2 - cam * 22;
 function drawBackdrop() {
+  if (arenaReady()) { sc.drawImage(ARENA[themeName], arenaX(), HZ - ARENA.hz); return; }
   const sky = sc.createLinearGradient(0, 0, 0, HZ);
   sky.addColorStop(0, T.sky[0]); sky.addColorStop(.6, T.sky[1]); sky.addColorStop(1, T.sky[2]);
   sc.fillStyle = sky; sc.fillRect(0, 0, W, HZ + 1);
@@ -565,7 +572,12 @@ function drawGround() {
   const ice = sc.createLinearGradient(0, HZ, 0, H);
   ice.addColorStop(0, T.ice[0]); ice.addColorStop(.25, T.ice[1]); ice.addColorStop(1, T.ice[2]);
   sc.fillStyle = ice; sc.fillRect(0, HZ, W, H - HZ);
-  if (themeName === 'day') {           // auringon kimallus märässä jäässä
+  if (arenaReady()) {                  // valonheitinten heijastukset jäässä areenakuvan mastojen kohdalla
+    const g = sc.createLinearGradient(0, HZ, 0, H), a = themeName === 'night' ? .45 : .18;
+    g.addColorStop(0, `rgba(255,246,220,${a})`); g.addColorStop(1, 'rgba(255,246,220,0)');
+    sc.fillStyle = g;
+    for (const lx of ARENA.lights) { const x = arenaX() + lx; sc.beginPath(); sc.moveTo(x - 5, HZ); sc.lineTo(x + 5, HZ); sc.lineTo(x + 34 + (x - 360) * .3, H); sc.lineTo(x - 34 + (x - 360) * .3, H); sc.fill(); }
+  } else if (themeName === 'day') {           // auringon kimallus märässä jäässä
     const a = sunAngle();
     if (Math.abs(a) < 1.1) {
       const x = 360 + Math.tan(a) * F, g = sc.createLinearGradient(0, HZ, 0, H);
@@ -744,16 +756,20 @@ const SUIT = ['#07080a', '#17191e', '#3a3f49'], RED = ['#7a1a0a', '#d33a18', '#f
 /* Kuvaluistelija: piirretyt asennot (assets/skater2-*.webp), skaalattu kypärän leveyden mukaan.
    hx, hy = kypärän keskikohta kuvassa (px). Pää pysyy paikallaan, jalat ja lantio liikkuvat.
    Kuvissa potkaisee oikea jalka; vasemman jalan asennot ovat peilikuvia. */
-const SPR = { ready: 0, need: 4, k: .5, head: 212,
+const SPR = { ready: 0, need: 7, k: .5, head: 212,
   glide: { hx: 58.1, hy: 24.5 }, set: { hx: 54.5, hy: 26.7 }, push: { hx: 146.0, hy: 28.6 }, recover: { hx: 172.5, hy: 24.4 },
+  crossA: { hx: 109.4, hy: 34.4 }, crossB: { hx: 147.6, hy: 34.4 },   // kaarteen ristiaskeleet
+  backhands: { hx: 99.6, hy: 34.4 },                                  // 1 500 m:n liuku kädet selän takana
   shown: null, prev: null, since: 0 };
-for (const k of ['glide', 'set', 'push', 'recover']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
+for (const k of ['glide', 'set', 'push', 'recover', 'crossA', 'crossB', 'backhands']) { const im = new Image(); im.onload = () => { SPR.ready++; }; im.src = `assets/skater2-${k}.webp`; SPR[k].img = im; }
 
 function poseNow(now) {
   if (phase === 'marks' || phase === 'set' || phase === 'false') return { k: 'set', m: false };
   if (!lastKick) return { k: 'glide', m: false };
+  if (phase === 'race' && cam > .5) return { k: lastSide === 'right' ? 'crossA' : 'crossB', m: false };   // kaarteessa ristiaskel
   const age = now - lastKick, m = lastSide === 'left';
-  return { k: age < 150 ? 'push' : age < 300 ? 'recover' : 'glide', m };
+  const glide = goal === 1500 && !bell && phase === 'race' ? 'backhands' : 'glide';   // pitkällä matkalla kädet selän takana
+  return { k: age < 150 ? 'push' : age < 300 ? 'recover' : glide, m: age < 300 ? m : glide === 'backhands' ? false : m };
 }
 function drawPose(c, p, alpha) {
   const F = SPR[p.k], im = F.img, k = SPR.k, w = im.naturalWidth * k, h = im.naturalHeight * k;
@@ -768,7 +784,7 @@ function paintSprite(c, now) {
   const fade = clamp((now - SPR.since) / 45, 0, 1);   // lyhyt häivytys asennosta toiseen
   const raw = lastKick ? clamp(1 - (now - lastKick) / 380, 0, 1) : 0;
   c.clearRect(0, 0, W, H);
-  c.save(); c.translate(360, FOOT - SPR.head + (phase === 'set' ? 6 : 0)); c.rotate(-cam * .2);
+  c.save(); c.translate(360, FOOT - SPR.head + (phase === 'set' ? 6 : 0)); c.rotate(-cam * (p.k.startsWith('cross') ? .1 : .2));
   if (fade < 1 && SPR.prev) drawPose(c, SPR.prev, 1 - fade);
   drawPose(c, p, fade < 1 ? fade : 1);
   c.restore();
@@ -920,14 +936,14 @@ function drawWorld(now) {
   drawBackdrop();
   drawGround();
   const rows = lampRows();
-  drawReflections(rows);
+  if (!arenaReady()) drawReflections(rows);
   drawTrackFurniture();
   const ground = themeName === 'day' ? [-Math.sin(sunAngle()), -Math.cos(sunAngle())] : null;
   drawTrainees(now, ground);
   drawGhost3D(now);
-  drawRig(rows.filter(z => z > SKZ + 1));
+  if (!arenaReady()) drawRig(rows.filter(z => z > SKZ + 1));
   drawSkaterLayer(now, rows);
-  drawRig(rows.filter(z => z <= SKZ + 1));
+  if (!arenaReady()) drawRig(rows.filter(z => z <= SKZ + 1));
   drawAir(dt);
 }
 
@@ -937,7 +953,7 @@ function drawHud(now) {
     sc.fillStyle = 'rgba(3,8,13,.45)'; sc.fillRect(0, 0, W, H);
     sc.fillStyle = phase === 'false' ? '#ff8a6a' : '#ffffff';
     sc.font = 'italic 900 54px Barlow, Arial, sans-serif';
-    sc.fillText(tr(phase === 'marks' ? 'hudMarks' : phase === 'set' ? 'hudSet' : 'hudFalse'), 360, 120);
+    sc.fillText(tr(phase === 'marks' ? 'hudMarks' : phase === 'set' ? 'hudSet' : 'hudFalse'), 360, 62);
   }
   const f = gunFlash ? 1 - (now - gunFlash) / 260 : 0;
   if (f > 0 && phase === 'race') { sc.fillStyle = `rgba(255,255,255,${.6 * f})`; sc.fillRect(0, 0, W, H); }
@@ -949,7 +965,7 @@ function drawHud(now) {
   }
   if (phase === 'marks' || phase === 'set') {
     sc.fillStyle = 'rgba(255,255,255,.85)'; sc.font = '700 20px Barlow, Arial, sans-serif';
-    sc.fillText(tr('hudRemember'), 360, 172);
+    sc.fillText(tr('hudRemember'), 360, H - 22);
   }
   if (phase === 'race' && coach) {
     const pulse = coach.kind === 'ok' ? 1 : .88 + .12 * Math.sin(now / 90), wrong = coach.kind === 'wrong';

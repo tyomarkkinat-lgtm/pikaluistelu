@@ -57,7 +57,7 @@ section{border-radius:var(--radius);margin:12px 0;padding:12px}
 .stats b{font-size:22px;line-height:1.1}
 .stats div:last-child{text-align:right}
 canvas{display:block;width:100%;border-radius:10px}
-#athlete{aspect-ratio:2.25;margin:8px 0 6px;background:#03080d}
+#athlete{aspect-ratio:720/373;margin:8px 0 6px;background:#03080d}
 #rink{aspect-ratio:2.8;margin:6px 0 0}
 .bars{display:flex;gap:12px}
 .bar{flex:1;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}

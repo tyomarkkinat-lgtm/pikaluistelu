@@ -82,15 +82,22 @@ Luistelija on piirretty asennoista `assets/skater2-*.webp`. Ne ovat piirroskuvia
 | `skater2-set` | pystympi valmiusasento | lähtökomennot |
 | `skater2-push` | oikean jalan potku | 0–150 ms potkusta |
 | `skater2-recover` | potkaissut jalka palaa | 150–300 ms |
-| `skater2-glide` | liuku, luistimet vartalon alla | yli 300 ms |
+| `skater2-glide` | liuku | yli 300 ms, 500 m ja 1 500 m:n viimeinen kierros |
+| `skater2-backhands` | liuku kädet selän takana | 1 500 m ennen viimeistä kierrosta |
+| `skater2-crossA` / `crossB` | kaarteen ristiaskeleet vuorotellen | kaarteissa |
 
 Lisäksi:
-- **Vasemman jalan asennot** ovat peilikuvia. Käsinauha on värjätty hihan väriseksi, jotta se ei hypi kädestä toiseen.
-- **Skaalaus:** kuvat on skaalattu kypärän leveyden mukaan. Kypärän keskikohta (`hx`, `hy`) on kirjattu `game.js`-tiedoston `SPR`-taulukkoon, joten pää pysyy paikallaan ja jalat liikkuvat.
-- **Asennon vaihto** häivytetään 45 ms:ssa.
-- **Varjo ja peilikuva** lasketaan siluetista.
+- **Vasemman jalan suoran asennot** ovat peilikuvia.
+- **Värit:** ristiaskeleet ja kädet selän takana -asento on värjätty pelin luistelijan väreihin, eli raidat ovat oranssit ja kypärä sininen. Muiden asentojen käsinauha on värjätty hihan väriseksi.
+- **Skaalaus:** kuvat on skaalattu kypärän leveyden mukaan, joten pää pysyy paikallaan (`SPR`-taulukko, `hx` ja `hy`).
 
-Seuraavat asennot (lähdön juoksuaskel, kaarteen sääriristi ja loppuojennus) lisätään samalla tavalla: piirroskuva samasta luistelijasta takaa valkoista taustaa vasten.
+## Areena
+
+Horisontin yläpuolella on piirretty areenakuva: `assets/arena-day.webp` ja `assets/arena-night.webp` (769×172). Kuvan horisontti on 165 px sen yläreunasta.
+- **Taustan liike:** kaarteessa tausta liukuu hieman sivulle.
+- **Heijastukset:** valonheitinten heijastukset jäässä piirretään kuvan mastojen kohdalle.
+- **Pelin oma piirto:** jää, rataviivat, ratapalikat, liput, harjoittelijat ja haamu ovat pelin itse piirtämiä.
+- **Varalla** on piirretty maisema ja valaisinvaijerit, jos areenakuva ei lataudu.
 
 ## Kielet
 
