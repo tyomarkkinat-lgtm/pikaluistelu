@@ -82,6 +82,11 @@ canvas{display:block;width:100%;border-radius:10px}
 @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 @media(prefers-reduced-motion:reduce){.pads button.urge,.pads button.wrong{animation:none}}
 body.racing .poster,body.racing nav,body.racing #instructions,body.racing .board{display:none}
+/* Kisan aikana sivu ei vieritä eikä veny: näkymä pysyy paikallaan, vaikka peukalo liukuisi */
+html.racing,body.racing{overflow:hidden;overscroll-behavior:none;height:100%}
+body.racing main{position:fixed;left:0;right:0;top:0;bottom:0;margin:auto;overflow:hidden;padding-top:max(6px,env(safe-area-inset-top))}
+body.racing .race,body.racing .pads,body.racing .pads button{touch-action:none}
+html{overscroll-behavior-y:none}
 
 /* Tulos */
 #result h2{margin:0 0 4px;font-size:28px;color:#fff}

@@ -74,10 +74,11 @@ function paintGameRecord() {
   if (gameRec) {
     b.textContent = format(gameRec.time);
     span.textContent = gameRec.name + ' · ' + new Date(gameRec.at).toLocaleDateString(tr('locale'));
-    line.textContent = tr('gameWrLine', { t: format(gameRec.time), who: gameRec.name }); line.hidden = false;
+    line.textContent = tr('gameWrLine', { t: format(gameRec.time), who: gameRec.name }); line.style.visibility = ''; line.hidden = false;
   } else {
     b.textContent = Board.online ? tr('gameWrNone') : tr('gameWrOff');
-    line.hidden = true;
+    // tila pidetään varattuna kisan aikana, ettei näkymä hyppää kun tieto saapuu
+    if (document.body.classList.contains('racing')) { line.textContent = '\u00a0'; line.style.visibility = 'hidden'; } else line.hidden = true;
   }
   box.append(small, b, span);
 }
@@ -197,6 +198,17 @@ const say = (t, ms = 700) => { msg = t; msgUntil = performance.now() + ms; };
 function setStatus(t) { if (t !== statusText) { statusText = t; $('status').textContent = t; } }
 
 
+// Kisanäkymä lukitaan paikalleen: ei vieritystä, ei vedä-päivittääksi -elettä, ei hyppyjä.
+function setRacing(on) {
+  document.body.classList.toggle('racing', on);
+  document.documentElement.classList.toggle('racing', on);
+  const line = $('gamewr');
+  if (on && line.hidden) { line.textContent = '\u00a0'; line.style.visibility = 'hidden'; line.hidden = false; }
+  if (!on && line.style.visibility === 'hidden') { line.hidden = true; line.style.visibility = ''; }
+  if (on) window.scrollTo(0, 0);
+}
+document.addEventListener('touchmove', e => { if (document.body.classList.contains('racing')) e.preventDefault(); }, { passive: false });
+
 function select(n) {
   goal = n;
   startF = ((FIN_F - goal / LAP) % 1 + 1) % 1;
@@ -213,7 +225,7 @@ function select(n) {
 
 function reset() {
   cancelAnimationFrame(frame);
-  document.body.classList.remove('racing');
+  setRacing(false);
   $('pregame').append($('factcard')); $('factcard').hidden = false;
   phase = 'idle'; meters = speed = clock = lastKick = avgGap = topSpeed = strokes = yaw = 0;
   energy = 100; lastSide = ''; reaction = null; bell = false; cam = 0; falseStarts = 0;
@@ -234,7 +246,7 @@ function reset() {
 function start() {
   reset();
   Sound.init();
-  document.body.classList.add('racing');
+  setRacing(true);
   window.scrollTo(0, 0);
   $('factcard').hidden = true;
   $('start').hidden = true; $('stop').hidden = false;
@@ -365,7 +377,7 @@ function tick(now) {
 function finish(t, dq) {
   phase = 'done'; finishAt = performance.now();
   cancelAnimationFrame(frame);
-  document.body.classList.remove('racing');
+  setRacing(false);
   $('result').append($('factcard')); $('factcard').hidden = false;
   $('start').hidden = false; $('start').textContent = tr('again');
   $('stop').hidden = true;
