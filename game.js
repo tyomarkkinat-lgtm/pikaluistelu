@@ -28,7 +28,7 @@ const facts = [
   ['Tiesitkö, että Suomi oli aikoinaan pikaluistelun suurvalta? Clas Thunberg voitti vuoden 1924 talviolympialaisissa yksin viisi mitalia.', 'Suomen Olympiakomitea / Suomen Luisteluliitto', null],
   ['Tiesitkö, että Eric Heiden voitti vuoden 1980 olympialaisissa kultaa kaikilla viidellä miesten matkalla? Siihen ei ole yltänyt kukaan muu missään talvilajissa.', 'Olympics.com', null],
   ['Tiesitkö, että Jordan Stolzin 1 000 metrin maailmanennätys 1.05,37 on luisteltu yli 55 km/h keskinopeudella alusta loppuun?', 'ISU World Records', null],
-  ['Tiesitkö, että Viitaniemen tekojääradan kierros on 333⅓ metriä? 1 500 metriin mahtuu siellä neljä täyttä kierrosta ja yksi puolikas.', 'Suomen Luisteluliitto', LL_RADAT],
+  ['Tiesitkö, että Viitaniemen tekojääradan kierros on 333⅓ metriä? 1500 metriin mahtuu siellä neljä täyttä kierrosta ja yksi puolikas.', 'Suomen Luisteluliitto', LL_RADAT],
   ['Tiesitkö, että Seinäjoen jääurheilukeskuksen pikaluistelurata on 400 metriä pitkä, kuten kansainväliset kisaradat?', 'Suomen Luisteluliitto', LL_RADAT]
 ];
 let factIndex = Math.floor(Math.random() * facts.length);
